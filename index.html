@@ -1173,6 +1173,14 @@ body.lay-mixed .controls > #bBack5,body.lay-mixed .controls > #bFwd5,body.lay-be
 /* durante el seguimiento del partido, el Campo 2D pequeño no tapa los clics sobre el vídeo (se puede ampliar para apartarlo) */
 body.mt-on #map2d{pointer-events:none;opacity:.5;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.mt-on #map2d button{pointer-events:auto}
+
+/* v3.19 · calibración dinámica (la cámara se mueve) */
+.cal-cam{display:flex;flex-wrap:wrap;gap:.5rem .7rem;align-items:center;padding:.4rem .6rem;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);font-size:.86rem}
+.cal-cam-sw{display:inline-flex;align-items:center;gap:.4rem;font-weight:700}
+.cal-cam select, .cal-cam label{font-size:.84rem}
+#camCalc.on, #camOverlay.on{background:var(--accent);color:#111;border-color:var(--accent)}
+.cal-strip{display:block;width:100%;height:22px;border-radius:4px;cursor:pointer;margin:.2rem 0 0}
+@media (max-width:760px){ .cal-cam{font-size:.8rem} }
 </style>
 </head>
 <body>
@@ -1764,6 +1772,18 @@ body.mt-on #map2d button{pointer-events:auto}
     <button id="calDel" class="danger" title="Borrar esta calibración">🗑</button>
     <span class="cal-time" role="group" aria-label="Fotograma"><button id="calB5" title="5 s antes">−5 s</button><button id="calBF" title="Fotograma anterior (,)">◀|</button><b id="calTime" class="mono">0:00</b><button id="calFF" title="Fotograma siguiente (.)">|▶</button><button id="calF5" title="5 s después">+5 s</button></span>
   </div>
+    <div class="cal-cam" id="calCamBar">
+      <label class="cal-cam-sw"><input type="checkbox" id="calMoving"> La cámara se mueve</label>
+      <span id="calCamCtl" hidden>
+        <select id="camDur" title="Duración de cada tramo a calcular"><option value="0">Hasta el final o la siguiente ancla</option><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">1 min</option><option value="300">5 min</option></select>
+        <label><input type="checkbox" id="camGenOnly"> Solo planos generales</label>
+        <button type="button" id="camCalc">▶ Calcular</button>
+        <button type="button" id="camOverlay" title="Dibuja el campo calculado sobre el vídeo mientras se reproduce, para comprobarlo">👁 Ver campo sobre el vídeo</button>
+        <button type="button" id="camAddAnchor" title="Nueva ancla (recalibrar) en el instante actual">＋ Ancla aquí</button>
+      </span>
+    </div>
+    <canvas class="cal-strip" id="camStrip" height="22" hidden></canvas>
+    <p class="hint" id="camHint" hidden></p>
   <div class="cal-main">
     <div class="cal-img" id="calImgWrap"><canvas id="calImg" aria-label="Fotograma del vídeo: pulsa aquí el punto elegido en el mini-campo"></canvas></div>
     <div class="cal-side">
@@ -1886,8 +1906,14 @@ const stage = $('#stage');
 /* =========================================================
    VERSIÓN Y NOVEDADES
    ========================================================= */
-const APP_VERSION = '3.18';
+const APP_VERSION = '3.19';
 const CHANGELOG = [
+  {v:'3.19', date:'Noviembre 2026', items:[
+    '<b>Calibración que sigue a la cámara:</b> en «Calibrar el campo» activa «La cámara se mueve» y pulsa «Calcular». La app sigue el movimiento de las líneas del campo (césped y pintura, sin jugadores ni público) desde cada ancla, hacia delante y hacia atrás, hasta la siguiente ancla, un cambio de plano o que la confianza baje.',
+    '<b>Nunca se inventa:</b> si la confianza baja (imagen movida, primer plano, casi sin líneas), ese tramo queda «sin datos» y se pide una ancla nueva; jugadores y balón quedan como hueco ahí. Botón «Ver campo sobre el vídeo» para comprobar a simple vista si encaja, y una franja con manual, calculado, dudoso y sin calibrar.',
+    'Posición, Seguir jugadores, Seguir el partido, el Campo 2D, la presentación, la otra ventana y el MP4 con mapa usan la calibración del instante exacto. El seguidor descuenta el movimiento de la cámara al buscar.',
+    'Los partidos con cámara fija siguen igual (interruptor apagado por defecto). La calibración por instante se guarda aparte (en este navegador y, de forma compacta, dentro del archivo del proyecto).'
+  ]},
   {v:'3.18', date:'Noviembre 2026', items:[
     '<b>Seguir el partido de forma continua:</b> en la ficha del partido o en la barra de «Seguir jugadores» pulsa «Seguir el partido». Colocas a los jugadores y el balón una vez (con «Colocar plantilla» se reparten en una formación y arrastras cada marca) y la app los sigue sola por tramos de 10 s a 5 min, o hasta el final.',
     '<b>Nunca inventa posiciones:</b> si pierde a un jugador o el balón, deja un hueco, lo apunta en «Revisar» y sigue con los demás. Corriges con un clic y «Seguir» continúa desde ahí. Se detiene en los cambios de plano. Pensado para cámara fija que ve todo el campo.',
@@ -2278,6 +2304,7 @@ function sanitizeMatches(arr){
     const live = sanitizeMatchLive(m.live); if (live) out[out.length-1].live = live;
     const calib = sanitizeCalib(m.calib); if (calib) out[out.length-1].calib = calib;   // v3.12
     const track = sanitizeMT(m.track); if (track) out[out.length-1].track = track;   // v3.18
+    const camd = sanitizeCmot(m.cmot); if (camd) out[out.length-1].cmot = camd;   // v3.19
   });
   return {matches: out, map};
 }
@@ -2325,7 +2352,7 @@ const FIXED_KEYS = new Set(Object.values(KEY));
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function save(){
   try{ localStorage.setItem(KEY.cats, JSON.stringify(state.cats)); }catch(e){}
-  try{ localStorage.setItem(KEY.project, JSON.stringify({version:16, matches:state.matches, clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards})); }
+  try{ localStorage.setItem(KEY.project, JSON.stringify({version:17, matches:state.matches, clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards})); }
   catch(e){ flash('No se pudo guardar en este navegador (almacenamiento lleno). Usa «Guardar proyecto» para no perder el trabajo.', 5000); }
 }
 function saveBrand(){ try{ localStorage.setItem(KEY.brand, JSON.stringify(brand)); }catch(e){ flash('No se pudo guardar el escudo en este navegador (imagen demasiado grande)', 3500); } }
@@ -2732,7 +2759,7 @@ function cancelFreeze(){ if (freeze){ clearTimeout(freeze.timer); freeze = null;
   trackTick(t);
   if (ctl) ctlHead(false);
   mapTick();
-  if (trkReady){ trkTick(); if (mtReady) mtTick(); }
+  if (trkReady){ trkTick(); if (mtReady) mtTick(); } cmotTick();
   liveTick();
   updateClipTime(t);
   mirrorTick();
@@ -3854,7 +3881,7 @@ $('#dmDelete').onclick = e => {
   const gone = new Set(state.clips.filter(c => c.matchId === m.id).map(c => c.id));
   state.clips = state.clips.filter(c => c.matchId !== m.id);
   state.playlists.forEach(p => p.ids = p.ids.filter(id => !gone.has(id)));
-  state.matches = state.matches.filter(x => x !== m); MT.delete(m.id); delete m.track; mtIdbPut(m.id);
+  state.matches = state.matches.filter(x => x !== m); MT.delete(m.id); delete m.track; mtIdbPut(m.id); CMOT.delete(m.id); cmotIdbPut(m.id);
   if (urls[m.id]){ URL.revokeObjectURL(urls[m.id]); delete urls[m.id]; }
   if (curMatch === m.id){ closeBoard(true); cancelFreeze(); playback = null; curMatch = null; video.removeAttribute('src'); video.load(); }
   clearHistory(); save(); $('#dlgMatch').close(); renderAll(); flash('Partido borrado');
@@ -3988,7 +4015,7 @@ $('#catReset').onclick = async () => {
    GUARDAR / CARGAR PROYECTO (v5 con partidos y registro en directo; abre también v4 y proyectos v1–v3 de un solo vídeo)
    ========================================================= */
 $('#btnSave').onclick = () => {
-  const data = {app:'TacticaLab', version:16, appVersion:APP_VERSION, created:new Date().toISOString(), brand, players, cats:state.cats, matches:state.matches.map(mtExportMatch), clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards};
+  const data = {app:'TacticaLab', version:17, appVersion:APP_VERSION, created:new Date().toISOString(), brand, players, cats:state.cats, matches:state.matches.map(m => cmotExportMatch(mtExportMatch(m))), clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards};
   const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const one = state.matches.length === 1 ? baseFile(state.matches[0].fileName) : 'tactica-lab';
   download(`${slug(one)}_analisis_${stamp}.json`, new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
@@ -7054,7 +7081,7 @@ function hasCalib(m){ return !!(m && m.calib && m.calib.list && m.calib.list.len
 function partAt(m, t){ if (m.h2 != null) return t >= m.h2 - .5 ? 2 : 1; if (m.e1 != null) return t > m.e1 ? 2 : 1; return 1; }
 /* vídeo → posición en metros en el campo «propio ataca hacia la derecha» */
 function posFromUV(m, u, v, t){
-  const C = calibAt(m, t); if (!C) return {err: 'nocal'};
+  const C = cmotOn(m) ? cmotCalibAt(m, t) : calibAt(m, t); if (!C) return {err: 'nocal'};
   const r = homApply(C.h, u, v); if (!r) return {err: 'out'};
   let x = r[0]*C.L, y = r[1]*C.W;
   const marg = Math.max(2, C.L*.04);
@@ -7077,7 +7104,7 @@ function sanitizeCalib(c){
       .map(p => ({k: p.k, x: +p.x.toFixed(2), y: +p.y.toFixed(2), u: +p.u.toFixed(4), v: +p.v.toFixed(4)}));
     return t === null || pts.length < 4 ? null : {t, pts};
   }).filter(Boolean).sort((a, b) => a.t - b.t);
-  return list.length ? {type, L, W, dir: c.dir === 'L' ? 'L' : 'R', list} : null;
+  return list.length ? {type, L, W, dir: c.dir === 'L' ? 'L' : 'R', list, moving: c.moving === true} : null;
 }
 function sanitizePos(p){
   if (!p || typeof p !== 'object') return null;
@@ -7104,12 +7131,12 @@ async function openCalib(){
   else calNew(t);
   $('#cal').hidden = false; document.body.classList.add('cal-open');
   $('#calNew').textContent = `＋ Nueva desde ${fmtShort(cal.openT)}`;
-  calUI(); await calSnap(cal.t); calDraw();
+  calUI(); await calSnap(cal.t); calDraw(); cmotUI();
   $('#calClose').focus();
 }
 function calLoad(i){ const it = cal.m.calib.list[i]; cal.idx = i; cal.t = it.t; cal.pts = it.pts.map(p => Object.assign({}, p)); cal.active = null; cal.sel = -1; }
 function calNew(t){ cal.idx = -1; cal.t = +t.toFixed(2); cal.pts = []; cal.active = null; cal.sel = -1; }
-function closeCalib(){ cal.open = false; $('#cal').hidden = true; document.body.classList.remove('cal-open'); cal.snap = null; if (cal.openT != null && ready()) video.currentTime = cal.openT; renderAll(); }
+function closeCalib(){ cal.open = false; $('#cal').hidden = true; document.body.classList.remove('cal-open'); cal.snap = null; if (cal.openT != null && ready()) video.currentTime = cal.openT; renderAll(); cmotPaintMain(); }
 function calSeek(t){
   return new Promise(res => {
     t = clamp(t, 0, video.duration || 0);
@@ -7278,7 +7305,7 @@ $('#calDel').onclick = async () => {
   const c = cal.m.calib; if (!c || cal.idx < 0) return;
   const r = await ask({title: 'Borrar calibración', text: `Se borrará la calibración ${cal.idx + 1} (desde ${fmtShort(c.list[cal.idx].t)}). Las posiciones ya guardadas en los cortes no cambian.`, buttons: [{label: 'Cancelar', value: null}, {label: 'Borrar', value: 'yes', kind: 'danger'}]});
   if (r.value !== 'yes') return;
-  pushUndo('borrar calibración');
+  pushUndo('borrar calibración'); cmotCalPush();
   c.list.splice(cal.idx, 1); if (!c.list.length) delete cal.m.calib;
   calCache.clear(); save();
   if (cal.m.calib){ calLoad(0); await calSnap(cal.t); } else { calNew(cal.openT); await calSnap(cal.t); }
@@ -7286,7 +7313,7 @@ $('#calDel').onclick = async () => {
 };
 $('#calSave').onclick = () => {
   if (!cal.check || !cal.check.ok) return;
-  pushUndo('calibrar el campo');
+  pushUndo('calibrar el campo'); cmotCalPush();
   const m = cal.m, c = m.calib || {list: []};
   const item = {t: cal.t, pts: cal.pts.map(p => ({k: p.k, x: p.x, y: p.y, u: p.u, v: p.v}))};
   if (cal.idx >= 0) c.list[cal.idx] = item; else c.list.push(item);
@@ -7299,6 +7326,8 @@ $('#calClose').onclick = closeCalib;
 window.addEventListener('resize', () => { if (cal.open) calDraw(); });
 function calKeys(e){
   if (!cal.open) return false;
+  if ((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'z' && !e.target.matches('input,select')){ e.preventDefault(); cmotCalUndo(e.shiftKey); return true; }
+  if ((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'y' && !e.target.matches('input,select')){ e.preventDefault(); cmotCalUndo(true); return true; }
   if (e.target.matches('input,select') && e.key !== 'Escape') return true;
   if (e.key === 'Escape'){ e.preventDefault(); if (cal.active){ cal.active = null; calRefresh(); } else closeCalib(); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && cal.sel >= 0){ e.preventDefault(); cal.pts.splice(cal.sel, 1); cal.sel = -1; calRefresh(); }
@@ -7774,7 +7803,7 @@ function trkAt(tr, t, clampEnds){
 }
 const invCache = new Map();
 function posToUV(m, pos, t){
-  const C = calibAt(m, t); if (!C) return null;
+  const C = cmotOn(m) ? cmotCalibAt(m, t) : calibAt(m, t); if (!C) return null;
   let inv = invCache.get(C.h); if (!inv){ inv = homInv(C.h); invCache.set(C.h, inv); }
   if (!inv) return null;
   let x = pos.x, y = pos.y;
@@ -9381,6 +9410,7 @@ async function mtRun(){
           let df = 0, nn = 0; for (let q = 0; q < g.length; q += 37){ df += Math.abs(g[q] - prevG[q]); nn++; }
           if (df/nn > 30){ tk.rev.push({t: +tt.toFixed(1), id: '*', why: 'plano'}); stop = `Cambio de plano en ${fmtShort(tt)}: comprueba la calibración y coloca de nuevo a los jugadores`; i--; break seg; }
           prevG = g;
+          if (cmotOn(m)){ const d = cmotFrameShift(m, tt - MT_STEP/2, tt, SW, SH); if (d) E.forEach(o => { o.fx += d[0]; o.fy += d[1]; }); }
           E.forEach(o => { if (!o.alive) return;
             const px = o.fx + o.vx, py = o.fy + o.vy, bw = o.bw, bh = o.bh, R = o.R, T = o.T, kp = (bw*bh/4)*o.pen/4; let best = Infinity, raw = Infinity, bx = px, by = py;
             for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){
@@ -9537,6 +9567,312 @@ $('#trkToMT').onclick = async () => {
   delete c.tracks; delete c.ball; delete c.passes; mtEvents(m); mtChanged(m, true); save(); closeTrk(); renderMap2d(true);
   flash(`${n} posiciones pasadas al seguimiento del partido`, 3000);
 };
+
+
+/* =========================================================
+   v3.19 · CALIBRACIÓN DINÁMICA (la cámara se mueve)
+   match.calib.moving = true activa el cálculo. match.calib.list sigue siendo la lista de anclas manuales (4+ puntos de siempre).
+   Entre dos anclas, la app sigue el movimiento de las líneas del campo (césped y pintura, sin jugadores ni público) de imagen
+   en imagen, encadenado desde la ancla, hacia delante y hacia atrás, y reparte el error entre ambas.
+   Por instante se guarda la homografía ya resuelta (8 números) y una clase de confianza: 0 buena, 1 dudosa, 2 sin datos (hueco).
+   Datos: un Int16Array por partido, 9 valores por muestra (clase + 8 números ×10000), 5 muestras/s, en IndexedDB
+   ('tacticalab-cmot') y en base64 dentro del archivo del proyecto (match.cmot.data) — no en localStorage.
+   Cámara fija (interruptor apagado, por defecto): nada cambia, se sigue usando calibAt() tal cual.
+   ========================================================= */
+var CMOT_STEP = .2, CMOT_GAP = -32768;
+var CMOT = new Map(), cmotPend = new WeakMap();
+var cmot = {run: null, overlay: false, noIdb: false, idbT: {}, rev: 0, hCache: {k: '', v: null}, undo: [], redo: []};
+/* nota: con «var» (no «const») porque el bucle de vídeo ya en marcha (tick(), definido antes en el script) llama a
+   cmotTick() desde su primer fotograma, antes de que esta parte del script se ejecute; cmotTick se protege con «if (!cmot) return». */
+const cmotOn = m => !!(m && m.calib && m.calib.moving);
+const cmotI = t => Math.round(t/CMOT_STEP + 1e-6);
+function sanitizeCmot(c){
+  if (!c || typeof c !== 'object' || typeof c.data !== 'string' || !c.data.length || c.data.length > 2e7) return null;
+  const out = {}; cmotPend.set(out, c.data); return out;
+}
+/* ---------- almacenamiento: un Int16Array por partido, 9 por muestra [clase, h0..h7×10000] ---------- */
+function cmotStore(m, create){
+  if (!m) return null;
+  let D = CMOT.get(m.id);
+  if (!D && m.cmot && cmotPend.has(m.cmot)){
+    const raw = cmotPend.get(m.cmot); cmotPend.delete(m.cmot); const a = mtUn64(raw);
+    D = {a: a && a.length ? a : null}; CMOT.set(m.id, D); cmot.rev++; cmotIdbSoon(m.id);
+  }
+  if (!D && create){ D = {a: null}; CMOT.set(m.id, D); }
+  return D;
+}
+function cmotArr(m, need){
+  const D = cmotStore(m, true), len = 9*(need + 1); let a = D.a;
+  if (!a || a.length < len){ const n = new Int16Array(Math.ceil(len/1800)*1800).fill(CMOT_GAP); if (a) n.set(a); D.a = a = n; }
+  return a;
+}
+function cmotUsed(a){ let n = a.length/9; while (n > 0 && a[9*(n - 1)] === CMOT_GAP) n--; return n; }
+function cmotGet(m, i){
+  const D = cmotStore(m), a = D && D.a, o = 9*i; if (!a || i < 0 || o + 8 >= a.length || a[o] === CMOT_GAP) return null;
+  const h = new Array(9); for (let k = 0; k < 8; k++) h[k] = a[o + 1 + k]/1e4; h[8] = 1;
+  return {cls: a[o], h};
+}
+function cmotSet(m, i, cls, h8){
+  const a = cmotArr(m, i), o = 9*i; a[o] = cls;
+  for (let k = 0; k < 8; k++) a[o + 1 + k] = Math.round(clamp(h8 ? h8[k] : 0, -3.27, 3.27)*1e4);
+  cmot.rev++;
+}
+function cmotClr(m, i0, i1){ const D = cmotStore(m), a = D && D.a; if (!a) return; for (let i = Math.max(0, i0); i < i1 && 9*i < a.length; i++) a[9*i] = CMOT_GAP; cmot.rev++; }
+function cmotIdb(){
+  return new Promise(res => {
+    if (cmot.noIdb || !window.indexedDB){ res(null); return; }
+    try{ const r = indexedDB.open('tacticalab-cmot', 1); r.onupgradeneeded = () => { try{ r.result.createObjectStore('cam'); }catch(e){} }; r.onsuccess = () => res(r.result); r.onerror = () => { cmot.noIdb = true; res(null); }; r.onblocked = () => res(null); }
+    catch(e){ cmot.noIdb = true; res(null); }
+  });
+}
+async function cmotIdbPut(mid){
+  const D = CMOT.get(mid), db = await cmotIdb(); if (!db) return false;
+  return new Promise(res => { try{
+    const tx = db.transaction('cam', 'readwrite'), st = tx.objectStore('cam'), m = matchById(mid);
+    if (!D || !D.a || !m || !cmotOn(m)) st.delete(mid);
+    else { const n = cmotUsed(D.a); st.put(D.a.slice(0, 9*n), mid); }
+    tx.oncomplete = () => { db.close(); res(true); }; tx.onerror = tx.onabort = () => { db.close(); res(false); };
+  }catch(e){ res(false); } });
+}
+function cmotIdbSoon(mid){ clearTimeout(cmot.idbT[mid]); cmot.idbT[mid] = setTimeout(() => cmotIdbPut(mid), 1200); }
+async function cmotIdbLoadAll(){
+  const db = await cmotIdb(); if (!db) return;
+  const want = state.matches.filter(m => cmotOn(m) && !CMOT.has(m.id) && !(m.cmot && cmotPend.has(m.cmot)));
+  await Promise.all(want.map(m => new Promise(res => { try{
+    const rq = db.transaction('cam').objectStore('cam').get(m.id);
+    rq.onsuccess = () => { const v = rq.result; if (v instanceof Int16Array && !CMOT.has(m.id)) CMOT.set(m.id, {a: v}); res(); };
+    rq.onerror = () => res();
+  }catch(e){ res(); } })));
+  db.close();
+  if (want.length){ cmot.rev++; cmotStripAll(); if (cal.open) calRefresh(); }
+}
+function cmotExportMatch(m){
+  if (!cmotOn(m)) return m;
+  const D = cmotStore(m); if (!D || !D.a) return m;
+  const n = cmotUsed(D.a); if (!n) return m;
+  return Object.assign({}, m, {cmot: {data: mtB64(D.a.slice(0, 9*n))}});
+}
+function cmotBytes(m){ const D = cmotStore(m); return D && D.a ? cmotUsed(D.a)*18 : 0; }
+/* ---------- deshacer/rehacer de la calibración (anclas + interruptor) dentro de la pantalla «Calibrar el campo» ---------- */
+function cmotCalPush(){ if (!cal.m) return; cmot.undo.push(JSON.stringify(cal.m.calib || null)); if (cmot.undo.length > 30) cmot.undo.shift(); cmot.redo = []; }
+function cmotCalUndo(redo){
+  if (!cal.m) return;
+  const from = redo ? cmot.redo : cmot.undo, to = redo ? cmot.undo : cmot.redo, S = from.pop();
+  if (S === undefined){ flash(redo ? 'Nada que rehacer en la calibración' : 'Nada que deshacer en la calibración'); return; }
+  to.push(JSON.stringify(cal.m.calib || null));
+  cal.m.calib = JSON.parse(S); calCache.clear(); cmot.hCache = {k: '', v: null}; cmot.rev++; save();
+  if (cal.m.calib && cal.m.calib.list.length){ calLoad(Math.min(cal.idx < 0 ? 0 : cal.idx, cal.m.calib.list.length - 1)); } else calNew(cal.openT);
+  calUI(); calSnap(cal.t).then(calRefresh); cmotStripAll();
+  flash(`${redo ? 'Rehecho' : 'Deshecho'}`, 1600);
+}
+/* ---------- homografía por instante (uso en posFromUV/posToUV) ---------- */
+function cmotAnchorAt(m, t){ const list = m.calib && m.calib.list; return !!(list && list.some(x => Math.abs(x.t - t) < CMOT_STEP*.6)); }
+function cmotCalibAt(m, t){   // misma forma que calibAt(): {h, L, W, type, dir} | null — null = sin datos (hueco)
+  if (cmotAnchorAt(m, t)) return calibAt(m, t);
+  const key = m.id + '|' + cmotI(t) + '|' + cmot.rev;
+  if (cmot.hCache.k === key) return cmot.hCache.v;
+  const rec = cmotGet(m, cmotI(t));
+  const v = (rec && rec.cls === 0) ? {h: rec.h, L: m.calib.L, W: m.calib.W, type: m.calib.type, dir: m.calib.dir} : null;
+  cmot.hCache = {k: key, v}; return v;
+}
+function cmotFrameShift(m, t0, t1, SW, SH){   // desplazamiento en píxeles de un punto fijo del campo entre dos instantes (para la ventana de búsqueda del seguidor)
+  if (!cmotOn(m) || !m.calib) return null;
+  const p = {x: m.calib.L/2, y: m.calib.W/2}, a = posToUV(m, p, t0), b = posToUV(m, p, t1); if (!a || !b) return null;
+  return [(b[0] - a[0])*SW, (b[1] - a[1])*SH];
+}
+/* ---------- geometría: puntos de muestreo sobre las líneas del campo, con su tangente (en metros) ---------- */
+function cmotLinePts(type, L, W){
+  const key = type + '|' + L + '|' + W; if (cmotLinePts.k === key) return cmotLinePts.v;
+  const {segs, arcs} = calLines(type, L, W), pts = [];
+  segs.forEach(s => { const len = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(2, Math.round(len/3));
+    for (let i = 1; i < n; i++){ const k = i/n; pts.push({x: s[0] + (s[2] - s[0])*k, y: s[1] + (s[3] - s[1])*k, tx: (s[2] - s[0])/len, ty: (s[3] - s[1])/len}); } });
+  arcs.forEach(([acx, acy, r, a0, a1]) => { const n = Math.max(4, Math.round(Math.abs(a1 - a0)*r/3));
+    for (let i = 1; i < n; i++){ const a = a0 + (a1 - a0)*i/n; pts.push({x: acx + r*Math.cos(a), y: acy + r*Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a)}); } });
+  cmotLinePts.k = key; cmotLinePts.v = pts; return pts;
+}
+/* ---------- transformación de cámara (similitud en píxeles, relativa al fotograma del ancla) ---------- */
+function cmotApplyGuess(ax, ay, guess, cx, cy){
+  const c = Math.cos(guess.th), s = Math.sin(guess.th), dx = ax - cx, dy = ay - cy;
+  return [cx + guess.s*(c*dx - s*dy) + guess.tx, cy + guess.s*(s*dx + c*dy) + guess.ty];
+}
+function cmotAnchorPix(hInvAnchor, X, Y, L, W, SW, SH, signRef){   // hInvAnchor: campo normalizado → uv del fotograma del ancla (homInv de calibAt().h)
+  const q = homApply(hInvAnchor, X/L, Y/W); if (!q) return null;
+  if (signRef != null && Math.sign(q[2]) !== Math.sign(signRef)) return null;
+  return [q[0]*SW, q[1]*SH];
+}
+function cmot3(h){ return [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], h[8]]]; }
+function cmotMM(A, B){ const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ let s = 0; for (let k = 0; k < 3; k++) s += A[i][k]*B[k][j]; C[i][j] = s; } return C; }
+function cmotFlat(M){ const h = [M[0][0], M[0][1], M[0][2], M[1][0], M[1][1], M[1][2], M[2][0], M[2][1], M[2][2]], d = h[8] || 1e-9; return h.map(x => x/d); }
+function cmotComposeH(hInvAnchor, guess, SW, SH){   // devuelve la homografía del instante actual en la MISMA convención que calibAt (uv del vídeo → campo)
+  const cx = SW/2, cy = SH/2, c = Math.cos(guess.th), s = Math.sin(guess.th);
+  const G = [[guess.s*c, -guess.s*s, guess.tx + cx - guess.s*c*cx + guess.s*s*cy], [guess.s*s, guess.s*c, guess.ty + cy - guess.s*s*cx - guess.s*c*cy], [0, 0, 1]];
+  const Mscale = [[SW, 0, 0], [0, SH, 0], [0, 0, 1]], Minv = [[1/SW, 0, 0], [0, 1/SH, 0], [0, 0, 1]];
+  const F = cmotFlat(cmotMM(Minv, cmotMM(G, cmotMM(Mscale, cmot3(hInvAnchor)))));   // campo → uv del instante actual
+  return homInv(F);   // uv del instante actual → campo (lo que necesita posFromUV/posToUV, igual que calibAt)
+}
+/* ---------- un paso: busca las líneas blancas cerca de donde el guess actual dice que están, y corrige el guess ---------- */
+function cmotSolve(g, SW, SH, hInvAnchor, L, W, type, guess0, signRef){
+  let guess = guess0;
+  for (let iter = 0; iter < 2; iter++){
+    const cx = SW/2, cy = SH/2, R = 9, pts = cmotLinePts(type, L, W), step = Math.max(1, Math.floor(pts.length/70)), rows = [];
+    for (let k = 0; k < pts.length; k += step){
+      const p = pts[k];
+      const a0 = cmotAnchorPix(hInvAnchor, p.x, p.y, L, W, SW, SH, signRef); if (!a0) continue;
+      const a1 = cmotAnchorPix(hInvAnchor, p.x + p.tx*.5, p.y + p.ty*.5, L, W, SW, SH, signRef); if (!a1) continue;
+      const P0 = cmotApplyGuess(a0[0], a0[1], guess, cx, cy), P1 = cmotApplyGuess(a1[0], a1[1], guess, cx, cy);
+      let tdx = P1[0] - P0[0], tdy = P1[1] - P0[1]; const tl = Math.hypot(tdx, tdy); if (tl < 1e-6) continue; tdx /= tl; tdy /= tl;
+      const nx = -tdy, ny = tdx, px = P0[0], py = P0[1];
+      if (px < 6 || px > SW - 6 || py < 6 || py > SH - 6) continue;
+      let best = 0, bestV = -1, bg = 0, ng = 0;
+      for (let d = -R; d <= R; d++){
+        const x = Math.round(px + nx*d), y = Math.round(py + ny*d); if (x < 0 || y < 0 || x >= SW || y >= SH) continue;
+        const v = g[y*SW + x]; if (Math.abs(d) > R*.6){ bg += v; ng++; } if (v > bestV){ bestV = v; best = d; }
+      }
+      if (ng < 2 || bestV < 150 || bestV - bg/ng < 45) continue;   // ni rastro de línea blanca aquí (fuera de plano, tapada o primer plano)
+      rows.push({nx, ny, a: px - cx, b: py - cy, off: best});
+    }
+    const nIn = rows.length;
+    if (nIn < 7) return {ok: false, cls: 2, n: nIn};
+    const A = Array.from({length: 4}, () => new Array(4).fill(0)), Bv = new Array(4).fill(0);
+    rows.forEach(r => { const row = [r.nx, r.ny, r.nx*r.a + r.ny*r.b, r.ny*r.a - r.nx*r.b]; for (let i = 0; i < 4; i++){ Bv[i] += row[i]*r.off; for (let j = 0; j < 4; j++) A[i][j] += row[i]*row[j]; } });
+    for (let i = 0; i < 4; i++) A[i][i] += 1e-3;
+    const sol = solveLin(A, Bv); if (!sol || sol.some(x => !isFinite(x))) return {ok: false, cls: 2, n: nIn};
+    const [dtx, dty, dds, dth] = sol;
+    guess = {tx: guess.tx + dtx, ty: guess.ty + dty, s: guess.s*(1 + clamp(dds, -.2, .2)), th: guess.th + clamp(dth, -.08, .08)};
+    if (iter === 1){
+      let res = 0; rows.forEach(r => { const row = [r.nx, r.ny, r.nx*r.a + r.ny*r.b, r.ny*r.a - r.nx*r.b]; const pred = row[0]*dtx + row[1]*dty + row[2]*dds + row[3]*dth; res += (r.off - pred)*(r.off - pred); });
+      const rms = Math.sqrt(res/nIn), cls = nIn >= 14 && rms <= 2.2 ? 0 : nIn >= 7 && rms <= 4.5 ? 1 : 2;
+      return {ok: cls < 2, cls, guess, n: nIn, rms};
+    }
+  }
+}
+/* ---------- proceso: hacia delante desde cada ancla hasta la siguiente (o el final / corte / confianza baja), y hacia atrás desde la siguiente ancla para repartir el error ---------- */
+async function cmotRun(){
+  const m = matchById(curMatch); if (!m || !cmotOn(m) || cmot.run || !ready()) return;
+  const list = (m.calib.list || []).slice().sort((a, b) => a.t - b.t); if (list.length < 1) return;
+  video.pause();
+  const dur = video.duration || 0, SW = 960, SH = Math.round(SW*(video.videoHeight || 9)/(video.videoWidth || 16));
+  const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; const cx2 = cv.getContext('2d', {willReadFrequently: true});
+  const gray = () => { cx2.drawImage(video, 0, 0, SW, SH); const d = cx2.getImageData(0, 0, SW, SH).data, g = new Float32Array(SW*SH); for (let i = 0; i < g.length; i++) g[i] = d[i*4]*.3 + d[i*4 + 1]*.59 + d[i*4 + 2]*.11; return g; };
+  const D = +($('#camDur') ? $('#camDur').value : 0) || 0, genOnly = !!($('#camGenOnly') && $('#camGenOnly').checked);
+  const run = cmot.run = {cancel: false, done: 0, lost: 0, missRun: 0};
+  cmotCalPush(); cmotUI();
+  let lastSave = performance.now();
+  for (let ai = 0; ai < list.length && !run.cancel; ai++){
+    const tA = list[ai].t, iA = cmotI(tA), tNext = ai + 1 < list.length ? list[ai + 1].t : dur, iNext = cmotI(tNext);
+    const CA = calibAt(m, tA + .001); if (!CA) continue;
+    const invA = homInv(CA.h); if (!invA) continue;
+    const sr0 = homApply(invA, .5, .5), signRef = sr0 && sr0[2];
+    const iLimFwd = D ? Math.min(iNext, iA + Math.round(D/CMOT_STEP)) : iNext;
+    let guess = {tx: 0, ty: 0, s: 1, th: 0}, prevG = null, stop = false;
+    await calSeek(tA); try{ prevG = gray(); }catch(e){ stop = true; }
+    cmotSet(m, iA, 0, CA.h);
+    run.missRun = 0;
+    for (let i = iA + 1; i <= iLimFwd && !run.cancel && !stop; i++){
+      const tt = i*CMOT_STEP; await calSeek(tt); let g; try{ g = gray(); }catch(e){ break; }
+      let df = 0, nn = 0; for (let q = 0; q < g.length; q += 37){ df += Math.abs(g[q] - prevG[q]); nn++; } prevG = g;
+      if (df/nn > 30){ cmotSet(m, i, 2, null); run.lost++; if (!genOnly) break; else continue; }
+      const r = cmotSolve(g, SW, SH, invA, m.calib.L, m.calib.W, m.calib.type, guess, signRef);
+      if (!r || !r.ok){ cmotSet(m, i, 2, null); run.lost++; run.missRun++; if (!genOnly && run.missRun >= 10) break; continue; }
+      const hFinal = cmotComposeH(invA, r.guess, SW, SH); if (!hFinal){ cmotSet(m, i, 2, null); run.lost++; continue; }
+      run.missRun = 0; guess = r.guess;
+      cmotSet(m, i, r.cls, hFinal); run.done++;
+      if (i % 5 === 0){ cmot.rev++; cmotPaintMain(); const h = $('#camHint'); if (h) h.textContent = `Calculando… ${fmtShort(tt)} · ${run.done} con datos, ${run.lost} sin datos (Esc para pausar)`; }
+      if (performance.now() - lastSave > 5000){ lastSave = performance.now(); cmotIdbPut(m.id); save(); cmotStripAll(); }
+    }
+    if (ai + 1 < list.length && !run.cancel){
+      const tB = list[ai + 1].t, iB = cmotI(tB), CB = calibAt(m, tB + .001), invB = CB && homInv(CB.h);
+      if (invB){
+        const srB0 = homApply(invB, .5, .5), signRefB = srB0 && srB0[2], iLimBack = Math.max(iA, D ? iB - Math.round(D/CMOT_STEP) : iA);
+        let guessB = {tx: 0, ty: 0, s: 1, th: 0}, prevGB = null, stopB = false;
+        await calSeek(tB); try{ prevGB = gray(); }catch(e){ stopB = true; }
+        for (let i = iB - 1; i >= iLimBack && !run.cancel && !stopB; i--){
+          const tt = i*CMOT_STEP; await calSeek(tt); let g; try{ g = gray(); }catch(e){ break; }
+          let df = 0, nn = 0; for (let q = 0; q < g.length; q += 37){ df += Math.abs(g[q] - prevGB[q]); nn++; } prevGB = g;
+          if (df/nn > 30) break;
+          const r = cmotSolve(g, SW, SH, invB, m.calib.L, m.calib.W, m.calib.type, guessB, signRefB);
+          if (!r || !r.ok) continue;
+          const hB = cmotComposeH(invB, r.guess, SW, SH); if (!hB) continue;
+          guessB = r.guess; const prev = cmotGet(m, i);
+          if (prev && prev.cls < 2){ const w = clamp((i - iA)/Math.max(1, iB - iA), 0, 1), blend = prev.h.slice(0, 8).map((v, k) => v*(1 - w) + hB[k]*w); cmotSet(m, i, Math.min(prev.cls, r.cls), blend); }
+          else { cmotSet(m, i, r.cls, hB); run.done++; }
+          if (i % 5 === 0){ cmot.rev++; cmotPaintMain(); }
+        }
+      }
+    }
+  }
+  const cancelled = run.cancel; cmot.run = null; cmotIdbPut(m.id); save(); cmotStripAll(); cmotUI(); cmotPaintMain();
+  flash(`${cancelled ? 'Pausado' : 'Calculado'} · ${run.done} muestra${run.done === 1 ? '' : 's'} con datos, ${run.lost} sin datos`, 4000);
+}
+/* ---------- comprobar a simple vista: campo superpuesto sobre el vídeo mientras se reproduce ---------- */
+function cmotPaintMain(){
+  if (!cmot.overlay) return;
+  const m = matchById(curMatch); if (!m || !cmotOn(m) || !ready()) return;
+  const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(r.width*dpr)), H = Math.max(1, Math.round(r.height*dpr));
+  if (trkCv.width !== W || trkCv.height !== H){ trkCv.width = W; trkCv.height = H; }
+  const ctx = trkCv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const t = video.currentTime, rec = cmotAnchorAt(m, t) ? {cls: 0, h: calibAt(m, t).h} : cmotGet(m, cmotI(t));
+  if (!rec) return;
+  const inv = homInv(rec.h); if (!inv) return;
+  const cr = contentRect(), S = (u, v) => [cr.x + u*cr.w, cr.y + v*cr.h];
+  const proj = (x, y) => { const q = homApply(inv, x/m.calib.L, y/m.calib.W); return q ? S(q[0], q[1]) : null; };
+  const {segs, arcs} = calLines(m.calib.type, m.calib.L, m.calib.W);
+  ctx.save(); ctx.strokeStyle = rec.cls === 1 ? 'rgba(255,170,40,.9)' : 'rgba(60,255,120,.9)'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 3; if (rec.cls === 1) ctx.setLineDash([6, 5]);
+  const poly = pts => { ctx.beginPath(); let pen = false; pts.forEach(p => { if (!p){ pen = false; return; } if (pen) ctx.lineTo(p[0], p[1]); else { ctx.moveTo(p[0], p[1]); pen = true; } }); ctx.stroke(); };
+  segs.forEach(s => { const pts = []; for (let i = 0; i <= 10; i++){ const k = i/10; pts.push(proj(s[0] + (s[2] - s[0])*k, s[1] + (s[3] - s[1])*k)); } poly(pts); });
+  arcs.forEach(([acx, acy, rr, a0, a1]) => { const pts = []; for (let i = 0; i <= 32; i++){ const a = a0 + (a1 - a0)*i/32; pts.push(proj(acx + rr*Math.cos(a), acy + rr*Math.sin(a))); } poly(pts); });
+  ctx.restore();
+}
+/* ---------- franja: calibrado a mano (amarillo), calculado bueno (verde), dudoso (naranja), sin calibrar (rojo apagado) ---------- */
+function cmotStripDraw(cv){
+  if (!cv) return;
+  const m = matchById(curMatch), dur = video.duration || 0;
+  const W = Math.max(50, Math.round(cv.clientWidth || 300)), H = cv.height || 22; if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#26232c'; ctx.fillRect(0, 0, W, H);
+  if (!m || !cmotOn(m) || !dur) return;
+  for (let x = 0; x < W; x++){
+    const t = x/W*dur;
+    if (cmotAnchorAt(m, t)){ ctx.fillStyle = '#ffd400'; ctx.fillRect(x, 2, 1, H - 2); continue; }
+    const rec = cmotGet(m, cmotI(t));
+    ctx.fillStyle = !rec ? '#5a3030' : rec.cls === 0 ? '#2fae74' : '#c9703a';
+    ctx.fillRect(x, 4, 1, H - 4);
+  }
+  if (video.duration) ctx.fillStyle = '#fff', ctx.fillRect(Math.round(video.currentTime/dur*W), 0, 1.5, H);
+}
+function cmotStripAll(){ cmotStripDraw($('#camStrip')); }
+['#camStrip'].forEach(s => { const cv = $(s); if (!cv) return; cv.addEventListener('click', e => { if (cmot.run || !video.duration) return; const r = cv.getBoundingClientRect(); video.pause(); calSnap((e.clientX - r.left)/r.width*video.duration).then(calRefresh); }); });
+/* ---------- interfaz de la pantalla «Calibrar el campo» ---------- */
+function cmotUI(){
+  const m = cal.m; if (!m) return;
+  const on = !!(m.calib && m.calib.moving); const chk = $('#calMoving'); if (chk) chk.checked = on;
+  const ctl = $('#calCamCtl'); if (ctl) ctl.hidden = !on;
+  const strip = $('#camStrip'); if (strip) strip.hidden = !on;
+  const hint = $('#camHint');
+  if (hint){
+    hint.hidden = !on || !!cmot.run;
+    if (on && !cmot.run) hint.textContent = (m.calib.list || []).length < 2 ? 'Con una sola ancla, «Calcular» sigue hacia delante y hacia atrás desde ella hasta el final, un cambio de plano o que la confianza baje. Añade más anclas para repartir el error entre ellas.' : `${m.calib.list.length} anclas · pulsa «Calcular» para seguir el movimiento de la cámara entre ellas.`;
+  }
+  const go = $('#camCalc'); if (go) go.textContent = cmot.run ? '⏸ Pausar (Esc)' : '▶ Calcular';
+  [$('#camDur'), $('#camGenOnly'), $('#camAddAnchor')].forEach(el => { if (el) el.disabled = !on || !!cmot.run; });
+  cmotStripAll();
+}
+const $calMoving = $('#calMoving');
+if ($calMoving) $calMoving.onchange = e => {
+  if (!cal.m) return; cmotCalPush();
+  cal.m.calib = Object.assign({}, cal.m.calib, {moving: e.target.checked}); calCache.clear(); cmot.hCache = {k: '', v: null}; save(); cmotUI(); cmotPaintMain();
+};
+if ($('#camCalc')) $('#camCalc').onclick = () => { if (cmot.run){ cmot.run.cancel = true; return; } cmotRun(); };
+if ($('#camOverlay')) $('#camOverlay').onclick = () => { cmot.overlay = !cmot.overlay; $('#camOverlay').classList.toggle('on', cmot.overlay); if (!cmot.overlay){ const ctx = trkCv.getContext('2d'); if (!(mt.on || trk.on)) ctx.clearRect(0, 0, trkCv.width, trkCv.height); } else cmotPaintMain(); flash(cmot.overlay ? 'Campo sobre el vídeo: activado. Si se separa de las líneas reales, añade un ancla aquí.' : 'Campo sobre el vídeo: desactivado', 3000); };
+if ($('#camAddAnchor')) $('#camAddAnchor').onclick = async () => { if (!ready()){ flash('Abre el vídeo del partido'); return; } await openCalib(); calNew(cal.openT); calUI(); await calSnap(cal.openT); calRefresh(); };
+/* ---------- engancha en el bucle principal y en el borrado del partido ---------- */
+window.__tlCam = {matchById, sanitizeCalib, save, cmotOn, cmotRun, posFromUV, posToUV, calCache, cal, cmot, cmotCalPush, cmotCalUndo, cmotGet, cmotI, cmotStore, cmotSolve, calibAt, homApply, cmotLinePts, cmotAnchorPix, cmotApplyGuess, openCalib, get curMatch(){ return curMatch; }};   // enganche interno para pruebas automatizadas; no cambia el comportamiento de la app
+var cmotLastT = null;
+function cmotTick(){
+  if (!cmot) return;   // la primera vuelta del bucle de vídeo puede llegar antes de que este módulo termine de cargarse
+  const t = video.currentTime; if (cmot.overlay && t !== cmotLastT){ cmotLastT = t; cmotPaintMain(); }
+  const m = matchById(curMatch); if (m && cmotOn(m)){ const s = $('#camStrip'); if (s && !s.hidden) cmotStripDraw(s); }
+}
+setTimeout(cmotIdbLoadAll, 0);
 
 /* =========================================================
    INICIO
