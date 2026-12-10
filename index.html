@@ -390,6 +390,8 @@ dialog::backdrop{background:rgba(5,4,7,.7);backdrop-filter:blur(4px)}
 .tplrow select{flex:1 1 200px;min-width:0;color:var(--fg)}
 .tplrow .sp{flex:1}
 .tplrow button{font-size:.8rem;padding:.35rem .6rem}
+/* v3.20 · mis plantillas propias (fila bajo la de plantillas predefinidas) */
+.tplrow input[type="text"]{flex:1 1 200px;min-width:0;color:var(--fg);font-size:.8rem;padding:.35rem .5rem}
 #dcTags{margin-top:.7rem;display:flex;flex-direction:column;gap:.4rem}
 
 /* ===== gráficos del Resumen ===== */
@@ -1891,6 +1893,16 @@ body.mt-on #map2d button{pointer-events:auto}
     <button id="tplImport" title="Cargar una plantilla de etiquetas">Importar plantilla</button>
     <input type="file" id="fileTpl" accept=".json,application/json" hidden>
   </div>
+  <div class="tplrow" id="tplMineRow">
+    <select id="tplMineSel" aria-label="Mis plantillas propias"><option value="">Mis plantillas…</option></select>
+    <button id="tplMineApply">Aplicar</button>
+    <button id="tplMineRen" title="Renombrar la plantilla elegida">✎ Renombrar</button>
+    <button id="tplMineDel" class="ghost" title="Borrar la plantilla elegida (solo en este navegador)">Borrar</button>
+    <span class="sp"></span>
+    <input type="text" id="tplMineName" placeholder="Nombre de la plantilla" maxlength="60" hidden>
+    <button id="tplSaveMine" title="Guarda tus etiquetas, descriptores y modo de corte actuales como una plantilla propia, en este navegador">★ Guardar como plantilla propia</button>
+  </div>
+
   <div id="catEditor"></div>
   <div style="display:flex;gap:.5rem;justify-content:space-between;margin-top:.8rem;flex-wrap:wrap">
     <button id="catAdd">+ Añadir etiqueta</button>
@@ -1906,8 +1918,14 @@ const stage = $('#stage');
 /* =========================================================
    VERSIÓN Y NOVEDADES
    ========================================================= */
-const APP_VERSION = '3.19';
+const APP_VERSION = '3.20';
 const CHANGELOG = [
+  {v:'3.20', date:'Diciembre 2026', items:[
+    '<b>Subetiqueta «zona» en las fases de ataque y defensa:</b> en la plantilla «Fases del juego» (fútbol 11 y sala), Ataque organizado/posicional y Defensa (organizada) ya traen de serie un descriptor «zona»: inicio/progresión/finalización (o recuperación/contención/protección en defensa). Como todos los descriptores, aparece justo al cerrar el corte: se graba en la etiqueta y la subetiqueta en el mismo gesto, sin pasos aparte. Si usas tus propias etiquetas, añade esta misma subetiqueta como descriptor en «Editar etiquetas».',
+    '<b>Mis plantillas propias:</b> en «Editar etiquetas» → «★ Guardar como plantilla propia» guarda tus etiquetas, descriptores y modo de corte actuales con un nombre, en este navegador (sin exportar e importar un archivo). «Mis plantillas» para aplicarlas, renombrarlas o borrarlas.',
+    '<b>Plantilla «Análisis individual de un jugador»:</b> Recepción, Conducción, Pase, Regate, Pérdida, Duelo defensivo e Interceptación, pensada para marcar siempre junto con el jugador implicado.',
+    '<b>Plantilla «Métricas avanzadas»:</b> cada etiqueta es una métrica de un clic (editable); junto a zona y resultado, que ya existían, se graban los tres datos en el mismo gesto. Útil para ver un partido fijándose solo en acciones concretas.'
+  ]},
   {v:'3.19', date:'Noviembre 2026', items:[
     '<b>Calibración que sigue a la cámara:</b> en «Calibrar el campo» activa «La cámara se mueve» y pulsa «Calcular». La app sigue el movimiento de las líneas del campo (césped y pintura, sin jugadores ni público) desde cada ancla, hacia delante y hacia atrás, hasta la siguiente ancla, un cambio de plano o que la confianza baje.',
     '<b>Nunca se inventa:</b> si la confianza baja (imagen movida, primer plano, casi sin líneas), ese tramo queda «sin datos» y se pide una ancla nueva; jugadores y balón quedan como hueco ahí. Botón «Ver campo sobre el vídeo» para comprobar a simple vista si encaja, y una franja con manual, calculado, dudoso y sin calibrar.',
@@ -4278,8 +4296,8 @@ const D = (name, values) => ({name, values});
 const A = (pre, post) => ({mode:'auto', pre, post});   // v3.2 · modo automático en las plantillas
 const PRESETS = {
   f11: {name:'Fases del juego (fútbol 11)', cats:[
-    {name:'Ataque organizado', color:'#4f9be0', desc:[D('canal',['banda izq.','centro','banda der.']), D('final',['tiro','centro','pérdida'])]},
-    {name:'Defensa organizada', color:'#e0655a', desc:[D('bloque',['alto','medio','bajo'])]},
+    {name:'Ataque organizado', color:'#4f9be0', desc:[D('canal',['banda izq.','centro','banda der.']), D('final',['tiro','centro','pérdida']), D('zona',['inicio','progresión','finalización'])]},
+    {name:'Defensa organizada', color:'#e0655a', desc:[D('bloque',['alto','medio','bajo']), D('fase',['recuperación','contención','protección'])]},
     {name:'Transición ofensiva', color:'#5fbf7f', ...A(2,10), desc:[D('tipo',['contraataque','ataque rápido','conservar'])]},
     {name:'Transición defensiva', color:'#e5a63c', ...A(2,10), desc:[D('reacción',['presión tras pérdida','repliegue','falta táctica'])]},
     {name:'ABP ofensiva', color:'#a37be0', ...A(5,8), desc:[D('tipo',['córner','falta lateral','falta frontal','saque de banda']), D('resultado',['remate','gol','pérdida','segunda jugada'])]},
@@ -4289,8 +4307,8 @@ const PRESETS = {
     {name:'Finalización', color:'#ee8e6c', ...A(8,3), desc:[D('tipo',['tiro','cabeza','1v1']), D('resultado',['gol','parada','fuera','bloqueado'])]}
   ]},
   sala: {name:'Fútbol sala', cats:[
-    {name:'Ataque posicional', color:'#4f9be0', desc:[D('sistema',['3-1','4-0','2-2'])]},
-    {name:'Defensa', color:'#e0655a', desc:[D('tipo',['zona','individual','mixta']), D('altura',['alta','media','baja'])]},
+    {name:'Ataque posicional', color:'#4f9be0', desc:[D('sistema',['3-1','4-0','2-2']), D('zona',['inicio','progresión','finalización'])]},
+    {name:'Defensa', color:'#e0655a', desc:[D('tipo',['zona','individual','mixta']), D('altura',['alta','media','baja']), D('fase',['recuperación','contención','protección'])]},
     {name:'Transición ofensiva', color:'#3fcf8e', ...A(1,6), desc:[D('resultado',['finalización','pérdida','conservar'])]},
     {name:'Transición defensiva', color:'#f0a53c', ...A(1,6), desc:[D('reacción',['presión','repliegue','falta táctica'])]},
     {name:'Salida de presión', color:'#3fc1d0', desc:[D('resultado',['superada','pérdida'])]},
@@ -4310,6 +4328,23 @@ const PRESETS = {
     {name:'Saque de banda ofensivo', color:'#3fc1c0', ...A(2,8), desc:[D('zona',['campo propio','medio campo','último tercio']), D('resultado',['conservar','pérdida','centro'])]},
     {name:'Penalti', color:'#c9c95a', ...A(4,4), desc:[D('a favor / en contra',['a favor','en contra']), D('resultado',['gol','parada','fuera'])]},
     {name:'Saque de meta', color:'#ee8e6c', ...A(2,10), desc:[D('tipo',['corto','largo']), D('resultado',['superada presión','pérdida'])]}
+  ]},
+  individual: {name:'Análisis individual de un jugador', cats:[
+    {name:'Recepción', color:'#4f9be0', ...A(3,3), desc:[D('resultado',['conservada','pérdida'])]},
+    {name:'Conducción', color:'#5fbf7f', ...A(3,4), desc:[D('resultado',['progresa','pérdida'])]},
+    {name:'Pase', color:'#3fc1c0', ...A(2,3), desc:[D('tipo',['corto','largo','al espacio']), D('resultado',['completado','interceptado'])]},
+    {name:'Regate', color:'#a37be0', ...A(3,3), desc:[D('resultado',['superado','parado'])]},
+    {name:'Pérdida', color:'#e5a63c', ...A(3,5)},
+    {name:'Duelo defensivo', color:'#e0655a', ...A(3,3), desc:[D('resultado',['ganado','perdido'])]},
+    {name:'Interceptación', color:'#d16aa8', ...A(2,4)}
+  ]},
+  metrics: {name:'Métricas avanzadas', cats:[
+    {name:'Pase de ruptura', color:'#4f9be0', ...A(2,3)},
+    {name:'Pase al espacio', color:'#5fbf7f', ...A(2,3)},
+    {name:'Desmarque de ruptura', color:'#3fc1c0', ...A(2,3)},
+    {name:'Ayuda al pase', color:'#a37be0', ...A(2,3)},
+    {name:'Presión tras pérdida', color:'#e5a63c', ...A(1,4)},
+    {name:'Superioridad generada', color:'#d16aa8', ...A(2,3)}
   ]}
 };
 $('#tplSel').innerHTML = '<option value="">Elige una plantilla predefinida…</option>' + Object.entries(PRESETS).map(([k,p]) => `<option value="${k}">${esc(p.name)} (${p.cats.length} etiquetas)</option>`).join('');
@@ -4346,6 +4381,61 @@ $('#fileTpl').onchange = e => {
     applyTemplate({name: cleanStr(d.name, 60) || baseFile(f.name), cats});
   });
 };
+
+/* =========================================================
+   v3.20 · MIS PLANTILLAS PROPIAS (guardadas en este navegador)
+   No toca el formato del proyecto: viven aparte, como las plantillas exportadas a archivo, solo que sin exportar/importar cada vez.
+   ========================================================= */
+const TPL_KEY = 'tacticalab:myTemplates';
+function loadMyTpls(){
+  try{ const a = JSON.parse(localStorage.getItem(TPL_KEY) || '[]'); return Array.isArray(a) ? a.filter(t => t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string' && Array.isArray(t.cats)).slice(0, 30) : []; }
+  catch(e){ return []; }
+}
+function saveMyTpls(a){ try{ localStorage.setItem(TPL_KEY, JSON.stringify(a.slice(0, 30))); }catch(e){} }
+function renderMyTpls(){
+  const a = loadMyTpls(), sel = $('#tplMineSel'), cur = sel.value;
+  sel.innerHTML = '<option value="">Mis plantillas…</option>' + a.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${t.cats.length} etiqueta${t.cats.length===1?'':'s'})</option>`).join('');
+  sel.value = a.some(t => t.id === cur) ? cur : '';
+}
+function hideMineName(){ $('#tplMineName').hidden = true; $('#tplMineName').value = ''; delete $('#tplMineName').dataset.renameId; }
+function confirmMineName(){
+  const name = cleanStr($('#tplMineName').value, 60).trim();
+  if (!name){ flash('Escribe un nombre para la plantilla'); $('#tplMineName').focus(); return; }
+  const renameId = $('#tplMineName').dataset.renameId, a = loadMyTpls();
+  if (renameId){
+    const t = a.find(x => x.id === renameId); if (t){ t.name = name; saveMyTpls(a); flash(`Plantilla renombrada a «${name}»`); }
+  }else{
+    const cats = state.cats.map((c,i) => ({name:c.name, color:c.color, key: i < 9 ? String(i+1) : null, desc:c.desc || [], mode: isAutoCat(c) ? 'auto' : 'manual', pre:c.pre, post:c.post}));
+    a.unshift({id:uid(), name, cats});
+    saveMyTpls(a);
+    flash(`Plantilla «${name}» guardada en este navegador`);
+  }
+  renderMyTpls(); hideMineName();
+}
+$('#tplMineName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); confirmMineName(); } else if (e.key === 'Escape'){ e.preventDefault(); hideMineName(); } };
+$('#tplSaveMine').onclick = () => {
+  if ($('#tplMineName').hidden){ delete $('#tplMineName').dataset.renameId; $('#tplMineName').hidden = false; $('#tplMineName').value = brand.club ? `Mis etiquetas · ${brand.club}` : 'Mis etiquetas'; $('#tplMineName').focus(); $('#tplMineName').select(); }
+  else confirmMineName();
+};
+$('#tplMineApply').onclick = () => {
+  const t = loadMyTpls().find(x => x.id === $('#tplMineSel').value);
+  if (!t){ flash('Elige primero una de tus plantillas'); return; }
+  applyTemplate({name:t.name, cats:t.cats});
+};
+$('#tplMineRen').onclick = () => {
+  const t = loadMyTpls().find(x => x.id === $('#tplMineSel').value);
+  if (!t){ flash('Elige primero una de tus plantillas'); return; }
+  $('#tplMineName').hidden = false; $('#tplMineName').dataset.renameId = t.id; $('#tplMineName').value = t.name; $('#tplMineName').focus(); $('#tplMineName').select();
+};
+$('#tplMineDel').onclick = async () => {
+  const a = loadMyTpls(), t = a.find(x => x.id === $('#tplMineSel').value);
+  if (!t){ flash('Elige primero una de tus plantillas'); return; }
+  const r = await ask({title:'Borrar plantilla', text:`Se borrará tu plantilla «${esc(t.name)}» de este navegador. Tus etiquetas y cortes actuales no cambian.`, buttons:[{label:'Cancelar', value:null}, {label:'Borrar', value:'yes', kind:'danger'}]});
+  if (r.value !== 'yes') return;
+  saveMyTpls(a.filter(x => x.id !== t.id)); renderMyTpls(); flash('Plantilla borrada');
+};
+renderMyTpls();
+
 
 /* =========================================================
    v3.0 · INFORME (vista limpia para imprimir o guardar en PDF)
