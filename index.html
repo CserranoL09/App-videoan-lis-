@@ -1183,6 +1183,13 @@ body.mt-on #map2d button{pointer-events:auto}
 #camCalc.on, #camOverlay.on{background:var(--accent);color:#111;border-color:var(--accent)}
 .cal-strip{display:block;width:100%;height:22px;border-radius:4px;cursor:pointer;margin:.2rem 0 0}
 @media (max-width:760px){ .cal-cam{font-size:.8rem} }
+/* v3.21 · importar seguimiento (pitch-replay) */
+.form .dmtrk,.form .prhelp{grid-column:1/-1}
+.dmtrk{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.prhelp{font-size:.82rem;color:var(--muted);margin:.35rem 0 0}
+.prhelp summary{cursor:pointer;color:var(--fg)}
+.prhelp p{margin:.35rem 0}
+.prhelp code{font-family:'JetBrains Mono',monospace;font-size:.74rem;word-break:break-all;background:var(--bg2);padding:.05rem .25rem;border-radius:4px}
 </style>
 </head>
 <body>
@@ -1303,6 +1310,8 @@ body.mt-on #map2d button{pointer-events:auto}
   <input type="file" id="fileRelink" accept="video/*,.mkv,.avi,.mts,.m2ts" hidden>
   <input type="file" id="fileSync" accept="video/*,.mkv,.avi,.mts,.m2ts" hidden>
   <input type="file" id="fileProj" accept=".json,application/json" hidden>
+  <input type="file" id="filePR" multiple accept=".json,.parquet,.csv,.zip,application/json,application/zip,text/csv" hidden>
+  <input type="file" id="filePRDir" webkitdirectory hidden>
   <input type="file" id="fileEvents" accept=".csv,.xlsx,.xls,.ods,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
 </header>
 
@@ -1676,7 +1685,12 @@ body.mt-on #map2d button{pointer-events:auto}
     <label>Minutos por parte <input type="number" id="dmHalf" min="10" max="60" step="1" value="45"></label>
     <label>Marcador <span class="score"><input type="number" id="dmGOwn" min="0" max="99" aria-label="Goles del equipo propio"><b>–</b><input type="number" id="dmGRiv" min="0" max="99" aria-label="Goles del rival"></span></label>
     <p class="hint full" id="dmMinHint">Con el inicio de cada parte, la app calcula el minuto real de juego de cada corte (p. ej. «2.ª parte · min 63»). Con el fin de cada parte, además, avisa de los cortes en el descanso o tras el final.</p>
-    <p class="full" style="margin:.2rem 0 0"><button type="button" id="dmTrack" title="Seguir a los jugadores y el balón de forma continua, desde el inicio del vídeo">Seguir el partido (jugadores y balón)</button></p>
+    <p class="full dmtrk" style="margin:.2rem 0 0"><button type="button" id="dmTrack" title="Seguir a los jugadores y el balón de forma continua, desde el inicio del vídeo">Seguir el partido (jugadores y balón)</button><button type="button" id="dmTrackImp" title="Traer el seguimiento ya calculado por pitch-replay (match.json + frames.parquet o frames.csv, o un .zip con ellos)">Importar seguimiento (pitch-replay)…</button><button type="button" id="dmTrackImpDir" class="ghost" title="Elegir la carpeta del clip de pitch-replay">desde una carpeta</button></p>
+    <details class="full prhelp"><summary>¿Qué es «Importar seguimiento»?</summary>
+      <p>Trae posiciones de jugadores y balón <b>ya calculadas fuera de la app</b> por <a href="https://github.com/Sujar-Henry/pitch-replay" target="_blank" rel="noopener">pitch-replay</a> (programa gratuito en Python, licencia MIT) u otro proveedor con su mismo formato de clip: una carpeta con <code>match.json</code> y <code>frames.parquet</code> (o <code>frames.csv</code>), o un .zip con ellos. Táctica Lab no detecta jugadores ni ejecuta modelos de IA: solo lee esos datos y los pasa a «Seguir el partido», así que después funcionan igual el Campo 2D, la posesión, los pases, la red de pases y las estadísticas.</p>
+      <p>Para generarlos hay que instalar pitch-replay en tu ordenador (instrucciones en su README, con <code>uv</code>). Para probar sin vídeo: <code>uv run --no-editable pitch-replay demo --offline --no-view -o build/demo</code>. Con datos abiertos: <code>uv run --no-editable pitch-replay import metrica --match-id 1 --start 0 --end 60 -o build/open</code>. Con tu propio vídeo, <code>pitch-replay calibrate</code> y <code>pitch-replay extract</code> usan un detector de IA en tu ordenador: el resultado depende mucho de la calidad y el encuadre (mejor un plano general continuo) y conviene revisarlo.</p>
+      <p>El lector de Parquet (hyparquet) se descarga la primera vez que importas. Sin conexión, convierte antes el archivo a CSV: <code>python -c "import pandas as p; p.read_parquet('frames.parquet').to_csv('frames.csv', index=False)"</code></p>
+    </details>
   </div>
   <div class="drow">
     <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button id="dmSync" class="primary" hidden>🎬 Añadir el vídeo y sincronizar</button><button id="dmRelink">Vincular otro vídeo…</button><button id="dmCalib" title="Marca 4 puntos conocidos del campo en el vídeo para guardar posiciones reales">📐 Calibrar el campo</button><button id="dmDelete" class="danger">Borrar partido</button></div>
@@ -1918,8 +1932,13 @@ const stage = $('#stage');
 /* =========================================================
    VERSIÓN Y NOVEDADES
    ========================================================= */
-const APP_VERSION = '3.20';
+const APP_VERSION = '3.21';
 const CHANGELOG = [
+  {v:'3.21', date:'Diciembre 2026', items:[
+    '<b>Importar seguimiento (pitch-replay · Metrica · SkillCorner):</b> en la ficha del partido, «Importar seguimiento (pitch-replay)…» trae las posiciones de jugadores y balón que ya ha calculado fuera de la app el programa gratuito pitch-replay (una carpeta con match.json y frames.parquet o frames.csv, o un .zip con ellos). Se elige qué equipo es el propio, hacia dónde ataca y en qué instante del vídeo empieza el clip, y los datos pasan al seguimiento del partido: Campo 2D, posesión, pases, red de pases, estadísticas físicas, Resumen, Informe y Excel funcionan igual que con el seguimiento hecho en la app.',
+    'Es una <b>importación</b>: Táctica Lab no detecta jugadores ni ejecuta modelos de IA. Las posiciones que el archivo marca como no vistas y los tramos no utilizables quedan como huecos (nunca se inventan). El número de cada jugador es el de su pista en pitch-replay, no su dorsal. Como máximo se importan 24 jugadores (los que más se ven); árbitros y objetos desconocidos no se importan.',
+    'Para leer frames.parquet se descarga, solo al importar, la librería hyparquet (licencia MIT). Sin conexión se puede importar frames.csv (en la ficha del partido está el comando para convertirlo).'
+  ]},
   {v:'3.20', date:'Diciembre 2026', items:[
     '<b>Subetiqueta «zona» en las fases de ataque y defensa:</b> en la plantilla «Fases del juego» (fútbol 11 y sala), Ataque organizado/posicional y Defensa (organizada) ya traen de serie un descriptor «zona»: inicio/progresión/finalización (o recuperación/contención/protección en defensa). Como todos los descriptores, aparece justo al cerrar el corte: se graba en la etiqueta y la subetiqueta en el mismo gesto, sin pasos aparte. Si usas tus propias etiquetas, añade esta misma subetiqueta como descriptor en «Editar etiquetas».',
     '<b>Mis plantillas propias:</b> en «Editar etiquetas» → «★ Guardar como plantilla propia» guarda tus etiquetas, descriptores y modo de corte actuales con un nombre, en este navegador (sin exportar e importar un archivo). «Mis plantillas» para aplicarlas, renombrarlas o borrarlas.',
@@ -9649,6 +9668,276 @@ setTimeout(() => { mtIdbLoadAll(); mtStripAll(); }, 0);
 /* v3.18 · accesos al seguimiento del partido */
 $('#trkMT').onclick = () => { closeTrk(); openMT(); };
 $('#dmTrack').onclick = () => { if ($('#dlgMatch').open) $('#dlgMatch').close(); openMT(); };
+
+/* =========================================================
+   v3.21 · IMPORTAR SEGUIMIENTO (pitch-replay · Metrica · SkillCorner)
+   pitch-replay (https://github.com/Sujar-Henry/pitch-replay, licencia MIT) es un programa Python externo que
+   se ejecuta en el ordenador del analista. Aquí solo se LEE su carpeta de clip:
+     · match.json    → {format_version, fps, n_frames, home, away, pitch_length, pitch_width, segments, home_attacks, video_start_s?}
+     · frames.parquet (o frames.csv) → frame, t, track_id, role, x, y, observed, confidence
+       (metros, origen en el centro, +x derecha, +y hacia abajo; observed=false = posición arrastrada, NO medida)
+   y se pasa al seguimiento continuo del partido (match.track + MT, v3.18). Táctica Lab no detecta jugadores
+   ni ejecuta modelos de IA.
+   frames.parquet se lee con hyparquet 1.35.2 (https://github.com/hyparam/hyparquet · licencia MIT · © Hyperparam),
+   que solo se descarga al importar (como SheetJS para el Excel). Sin conexión: frames.csv.
+   ========================================================= */
+const PQ_URLS = [
+  'https://cdn.jsdelivr.net/npm/hyparquet@1.35.2/+esm',          // principal (jsDelivr; la guarda sw.js al instalar)
+  'https://unpkg.com/hyparquet@1.35.2/src/index.js'              // respaldo: misma versión, paquete oficial de npm
+];
+const PR_ROLES = ['home', 'away', 'referee', 'ball', 'unknown'];
+const PR_CSV_CMD = `python -c "import pandas as p; p.read_parquet('frames.parquet').to_csv('frames.csv', index=False)"`;
+let pqLib = null, prMid = null;
+async function loadParquet(){
+  if (pqLib) return pqLib;
+  let err;
+  for (const u of PQ_URLS){
+    try{
+      const mod = await Promise.race([import(u), new Promise((_, rej) => setTimeout(() => rej(new Error('tiempo agotado')), 15000))]);
+      if (mod && mod.parquetRead && mod.parquetMetadata){ pqLib = mod; return mod; }
+      err = new Error('no disponible');
+    }catch(e){ err = e; }
+  }
+  throw err;
+}
+/* .zip mínimo, sin librerías: entradas «guardadas» o «deflate» (DecompressionStream); solo los archivos del clip */
+async function prUnzip(file){
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let e = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error(`«${file.name}» no es un .zip válido`);
+  const n = dv.getUint16(e + 10, true), out = []; let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++){
+    if (p + 46 > buf.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error(`el .zip «${file.name}» está dañado`);
+    const flags = dv.getUint16(p + 8, true), meth = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const base = name.split('/').pop();
+    if (name.includes('__MACOSX') || !/^(match\.json|frames\.(parquet|csv))$/i.test(base)) continue;
+    if (flags & 1) throw new Error('el .zip está protegido con contraseña');
+    if (csize === 0xFFFFFFFF || off === 0xFFFFFFFF) throw new Error('el .zip es demasiado grande (ZIP64): descomprímelo y elige la carpeta');
+    const d0 = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = buf.subarray(d0, d0 + csize);
+    let data;
+    if (meth === 0) data = raw;
+    else if (meth === 8){
+      if (typeof DecompressionStream === 'undefined') throw new Error('este navegador no puede descomprimir el .zip: descomprímelo y elige la carpeta o los archivos');
+      data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    } else throw new Error(`el .zip usa una compresión no admitida (método ${meth}): descomprímelo y elige la carpeta`);
+    out.push(new File([data], base));
+  }
+  return out;
+}
+/* reúne match.json y frames.* de lo elegido (carpeta, archivos sueltos o .zip) */
+async function prCollect(list){
+  let files = [];
+  for (const f of list){
+    if (/\.zip$/i.test(f.name)) files = files.concat(await prUnzip(f));
+    else if (/^(match\.json|frames\.(parquet|csv))$/i.test(f.name)) files.push(f);
+  }
+  const pick = re => files.filter(f => re.test(f.name)).sort((a, b) => ((a.webkitRelativePath || '').split('/').length - (b.webkitRelativePath || '').split('/').length))[0] || null;
+  return {meta: pick(/^match\.json$/i), pq: pick(/^frames\.parquet$/i), csv: pick(/^frames\.csv$/i), n: files.length};
+}
+/* match.json → metadatos comprobados */
+function prMeta(txt){
+  let j; try{ j = JSON.parse(txt); }catch(e){ throw new Error('match.json no es un JSON válido'); }
+  if (!j || typeof j !== 'object') throw new Error('match.json está vacío');
+  if (j.format_version != null && +j.format_version !== 1) throw new Error(`match.json tiene la versión de formato ${j.format_version} y esta app solo entiende la 1`);
+  const fps = +j.fps; if (!(fps > 0 && fps <= 240)) throw new Error('match.json no indica unos fps válidos');
+  const PL = +j.pitch_length > 0 ? +j.pitch_length : 105, PW = +j.pitch_width > 0 ? +j.pitch_width : 68;
+  const team = (o, d) => ({name: cleanStr(o && o.name, 40).trim() || d, colour: /^#[0-9a-f]{6}$/i.test(o && o.colour) ? o.colour : ''});
+  const segs = (Array.isArray(j.segments) ? j.segments : []).filter(s => s && s.usable === false && Number.isFinite(+s.start_frame) && Number.isFinite(+s.end_frame))
+    .map(s => ({a: Math.max(0, Math.floor(+s.start_frame)), b: Math.floor(+s.end_frame), why: s.reason === 'mapping' ? 'mapping' : 'shot'})).slice(0, 5000);
+  return {fps, n: Math.max(0, Math.floor(+j.n_frames || 0)), PL, PW, home: team(j.home, 'Local'), away: team(j.away, 'Visitante'), segs,
+    attacks: j.home_attacks === 'left' || j.home_attacks === 'right' ? j.home_attacks : null,
+    vs: Number.isFinite(+j.video_start_s) && +j.video_start_s > 0 ? +j.video_start_s : 0, video: typeof j.source_video === 'string' ? j.source_video.split(/[\\/]/).pop() : '',
+    source: cleanStr(typeof j.source === 'string' ? j.source : (j.source && (j.source.provider || j.source.name)) || '', 40)};
+}
+/* tabla de fotogramas en columnas (sin crear un objeto por fila: un partido entero son millones de filas) */
+function prCols(N){ return {n: N, t: new Float64Array(N), fr: new Int32Array(N).fill(-1), id: new Int32Array(N), role: new Uint8Array(N), x: new Float32Array(N), y: new Float32Array(N), obs: new Uint8Array(N)}; }
+const prRole = v => { const k = PR_ROLES.indexOf(String(v).trim().toLowerCase()); return k < 0 ? 4 : k; };
+const prBool = v => v === true || v === 1 || /^(true|1|t|yes|y)$/i.test(String(v).trim());
+async function prReadParquet(f){
+  let lib;
+  try{ lib = await loadParquet(); }
+  catch(e){ throw new Error(`no se pudo cargar el lector de Parquet (¿sin conexión?). Convierte frames.parquet a frames.csv con este comando y vuelve a importar: ${PR_CSV_CMD}`); }
+  const ab = await f.arrayBuffer();
+  let meta; try{ meta = lib.parquetMetadata(ab); }catch(e){ throw new Error(`no se pudo leer frames.parquet: ${e.message}`); }
+  const names = new Set((meta.schema || []).map(s => s.name)), need = ['t', 'track_id', 'role', 'x', 'y', 'observed'];
+  const miss = need.filter(c => !names.has(c)); if (miss.length) throw new Error(`no se pudo leer frames.parquet: faltan las columnas ${miss.join(', ')}`);
+  const N = Number(meta.num_rows); if (!(N >= 0) || N > 2.5e7) throw new Error('no se pudo leer frames.parquet: tamaño fuera de lo admitido (máx. 25 millones de filas)');
+  const C = prCols(N), cols = need.concat(names.has('frame') ? ['frame'] : []);
+  try{
+    await lib.parquetRead({file: ab, metadata: meta, columns: cols, onChunk: ({columnName, columnData, rowStart}) => {
+      const L = columnData.length;
+      switch (columnName){
+        case 't': for (let i = 0; i < L; i++) C.t[rowStart + i] = +columnData[i]; break;
+        case 'track_id': for (let i = 0; i < L; i++) C.id[rowStart + i] = Number(columnData[i]); break;
+        case 'role': for (let i = 0; i < L; i++) C.role[rowStart + i] = prRole(columnData[i]); break;
+        case 'x': for (let i = 0; i < L; i++) C.x[rowStart + i] = columnData[i] == null ? NaN : +columnData[i]; break;
+        case 'y': for (let i = 0; i < L; i++) C.y[rowStart + i] = columnData[i] == null ? NaN : +columnData[i]; break;
+        case 'observed': for (let i = 0; i < L; i++) C.obs[rowStart + i] = prBool(columnData[i]) ? 1 : 0; break;
+        case 'frame': for (let i = 0; i < L; i++) C.fr[rowStart + i] = Number(columnData[i]); break;
+      }
+    }});
+  }catch(e){ throw new Error(`no se pudo leer frames.parquet: ${e.message}. Si el archivo usa una compresión poco común, conviértelo a frames.csv: ${PR_CSV_CMD}`); }
+  return C;
+}
+async function prReadCsv(f){
+  const txt = await f.text(), lines = txt.split(/\r?\n/);
+  const head = (lines[0] || '').replace(/^\uFEFF/, '').split(',').map(s => s.trim().replace(/^"|"$/g, '').toLowerCase());
+  const ix = k => head.indexOf(k), need = ['t', 'track_id', 'role', 'x', 'y', 'observed'], miss = need.filter(k => ix(k) < 0);
+  if (miss.length) throw new Error(`no se pudo leer frames.csv: faltan las columnas ${miss.join(', ')}`);
+  let N = lines.length - 1; while (N > 0 && !lines[N].trim()) N--;
+  const C = prCols(N), it = ix('t'), iid = ix('track_id'), ir = ix('role'), ixx = ix('x'), iy = ix('y'), io = ix('observed'), ifr = ix('frame');
+  for (let r = 0; r < N; r++){
+    const c = lines[r + 1].split(',');
+    C.t[r] = +c[it]; C.id[r] = Math.round(+c[iid]); C.role[r] = prRole(String(c[ir] || '').replace(/"/g, ''));
+    C.x[r] = c[ixx] === '' ? NaN : +c[ixx]; C.y[r] = c[iy] === '' ? NaN : +c[iy]; C.obs[r] = prBool(c[io]) ? 1 : 0;
+    if (ifr >= 0) C.fr[r] = Math.round(+c[ifr]);
+  }
+  return C;
+}
+/* resumen para la confirmación: pistas por rol y fracción de fotogramas vistos */
+function prSummary(M, C){
+  const rows = [0, 0, 0, 0, 0], obs = [0, 0, 0, 0, 0], cnt = new Map();
+  let tmax = 0;
+  for (let i = 0; i < C.n; i++){
+    const r = C.role[i]; rows[r]++; if (Number.isFinite(C.t[i]) && C.t[i] > tmax) tmax = C.t[i];
+    if (C.obs[i]){ obs[r]++; if (r < 2){ const k = r*1e10 + C.id[i]; cnt.set(k, (cnt.get(k) || 0) + 1); } }
+  }
+  const tracks = [new Map(), new Map()]; cnt.forEach((v, k) => tracks[k >= 1e10 ? 1 : 0].set(k >= 1e10 ? k - 1e10 : k, v));
+  const dur = Math.max(tmax, M.n ? (M.n - 1)/M.fps : 0);
+  return {rows, obs, tracks, dur};
+}
+/* convierte a posiciones del seguimiento del partido (5 muestras/s, decímetros, «propio ataca hacia la derecha») */
+function prBuild(m, M, C, S, o){
+  const F = fieldOf(m), sx = F.L/M.PL, sy = F.W/M.PW, flip = !o.ownRight;
+  const bad = M.segs.length ? new Uint8Array(Math.max(M.n, 1) + 1) : null;
+  if (bad) M.segs.forEach(s => bad.fill(1, s.a, Math.min(bad.length, s.b + 1)));
+  /* hasta MT_MAXP jugadores: los que más se ven, repartidos entre los dos equipos (12 + 12 y se completa con el que tenga más) */
+  const side = r => (r === 0) === (o.own === 'home') ? 'A' : 'B';
+  const lists = [0, 1].map(r => [...S.tracks[r].entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({r, id, n})));
+  const half = MT_MAXP/2, take = [lists[0].slice(0, half), lists[1].slice(0, half)];
+  let rest = lists[0].slice(half).concat(lists[1].slice(half)).sort((a, b) => b.n - a.n);
+  while (take[0].length + take[1].length < MT_MAXP && rest.length){ const x = rest.shift(); take[x.r].push(x); }
+  const chosen = take[0].concat(take[1]), dropped = lists[0].length + lists[1].length - chosen.length;
+  const slot = new Map(), ents = [];
+  chosen.forEach(c => {
+    const team = side(c.r), used = new Set(ents.filter(e => e.team === team).map(e => e.n));
+    let n = c.id >= 0 && c.id <= 999 ? String(c.id) : ''; for (let k = 1; !n || used.has(n); k++) n = String(k);
+    const e = {id: `pr${c.r ? 'a' : 'h'}${c.id}`.replace(/[^\w-]/g, '').slice(0, 24), team, n};
+    ents.push(e); slot.set(c.r*1e10 + c.id, ents.length - 1);
+  });
+  const hasBall = S.obs[3] > 0, B = ents.length;
+  let iMax = 0; for (let i = 0; i < C.n; i++) if (C.obs[i] && Number.isFinite(C.t[i])) iMax = Math.max(iMax, Math.round((C.t[i] + o.off)/MT_STEP));
+  iMax = Math.min(iMax, 4e5 - 1);
+  const P = {}, best = [], arrs = [];
+  for (let k = 0; k <= B; k++){ if (k === B && !hasBall) break; arrs[k] = new Int16Array(2*(iMax + 1)).fill(MT_GAP); best[k] = new Float32Array(iMax + 1).fill(9); }
+  let used = 0, skipped = 0;
+  for (let i = 0; i < C.n; i++){
+    if (!C.obs[i]) continue;
+    const r = C.role[i]; let k;
+    if (r === 3) k = hasBall ? B : -1; else if (r < 2){ const s = slot.get(r*1e10 + C.id[i]); k = s == null ? -1 : s; } else k = -1;
+    if (k < 0) continue;
+    const t = C.t[i], x = C.x[i], y = C.y[i]; if (!Number.isFinite(t) || !Number.isFinite(x) || !Number.isFinite(y)){ skipped++; continue; }
+    if (bad){ const fr = C.fr[i] >= 0 ? C.fr[i] : Math.round(t*M.fps); if (fr < bad.length && bad[fr]) continue; }
+    const tv = t + o.off; if (tv < -1e-6) continue;
+    const j = Math.round(tv/MT_STEP); if (j > iMax) continue;
+    const dt = Math.abs(tv - j*MT_STEP); if (dt >= best[k][j]) continue;
+    let X = (x + M.PL/2)*sx, Y = (y + M.PW/2)*sy;
+    if (flip){ X = F.L - X; Y = F.W - Y; }
+    X = clamp(X, -5, F.L + 5); Y = clamp(Y, -5, F.W + 5);
+    best[k][j] = dt; arrs[k][2*j] = Math.round(X*10); arrs[k][2*j + 1] = Math.round(Y*10); used++;
+  }
+  ents.forEach((e, k) => { if (mtUsed(arrs[k])) P[e.id] = arrs[k]; });
+  const players = ents.filter(e => P[e.id]);
+  if (hasBall && mtUsed(arrs[B])) P.ball = arrs[B];
+  /* tramos que el archivo marca como no utilizables → «Revisar» (cambio de plano / sin mapeo del campo) */
+  const rev = M.segs.slice(0, 60).map(s => ({t: pr2(Math.max(0, s.a/M.fps + o.off)), id: '*', why: s.why === 'mapping' ? 'fuera' : 'plano'})).filter(r => r.t >= 0);
+  return {players, P, ball: !!P.ball, rev, dropped, used, skipped, F};
+}
+/* flujo completo: leer → confirmar (ask) → convertir → guardar */
+async function prImport(list){
+  const m = matchById(prMid); if (!m){ flash('Elige primero el partido (ficha del partido)'); return; }
+  let got;
+  try{ got = await prCollect(list); }catch(e){ await ask({title: 'Importar seguimiento', text: `No se pudo abrir lo elegido: ${esc(e.message)}.`, buttons: [{label: 'Entendido', value: null, kind: 'primary'}]}); return; }
+  if (!got.meta || !(got.pq || got.csv)){
+    await ask({title: 'Importar seguimiento', text: `Falta ${!got.meta ? '<b>match.json</b>' : ''}${!got.meta && !(got.pq || got.csv) ? ' y ' : ''}${!(got.pq || got.csv) ? '<b>frames.parquet</b> (o <b>frames.csv</b>)' : ''}. Elige la carpeta del clip que genera pitch-replay, los dos archivos a la vez o un .zip que los contenga.`, buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+    return;
+  }
+  let M, C;
+  try{
+    M = prMeta(await got.meta.text());
+    flash(got.pq ? 'Leyendo frames.parquet…' : 'Leyendo frames.csv…', 8000);
+    C = got.pq ? await prReadParquet(got.pq) : await prReadCsv(got.csv);
+  }catch(e){ flash('', 1); await ask({title: 'Importar seguimiento', text: esc(e.message.charAt(0).toUpperCase() + e.message.slice(1)) + '. No se ha importado nada.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]}); return; }
+  flash('', 1);
+  const S = prSummary(M, C), pct = r => S.rows[r] ? Math.round(S.obs[r]/S.rows[r]*100) + ' %' : '—';
+  if (!S.obs[0] && !S.obs[1] && !S.obs[3]){ await ask({title: 'Importar seguimiento', text: 'El archivo no tiene ninguna posición vista (observed = true) de jugadores ni del balón. No se ha importado nada.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]}); return; }
+  /* 1 · qué equipo es el propio (por defecto, el que se llame como el club de ⚙ Configurar) */
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const club = [brand.club, brand.short].map(norm).filter(Boolean);
+  const isOwn = nm => club.some(c => c.length > 2 && (norm(nm).includes(c) || c.includes(norm(nm)) && norm(nm).length > 2));
+  const defOwn = !isOwn(M.home.name) && isOwn(M.away.name) ? 'away' : 'home';
+  const F = fieldOf(m), misfit = Math.abs(F.L - M.PL) > 3 || Math.abs(F.W - M.PW) > 3;
+  const r1 = await ask({title: 'Importar seguimiento', text:
+    `<b>${esc(M.home.name)} – ${esc(M.away.name)}</b>${M.source ? ` · ${esc(M.source)}` : ''}<br>` +
+    `Duración ${fmtShort(S.dur)} · ${String(+M.fps.toFixed(2)).replace('.', ',')} fps · campo ${String(M.PL).replace('.', ',')} × ${String(M.PW).replace('.', ',')} m · ${C.n.toLocaleString('es-ES')} filas.<br>` +
+    `Vistos de verdad (observed): ${esc(M.home.name)} ${pct(0)} (${S.tracks[0].size} pistas) · ${esc(M.away.name)} ${pct(1)} (${S.tracks[1].size} pistas) · balón ${pct(3)}` + (S.rows[2] || S.rows[4] ? ` · árbitros y otros ${pct(2)}/${pct(4)} (no se importan)` : '') + '.<br>' +
+    `Se importan al seguimiento del partido «${esc(matchLabel(m))}». Las posiciones no vistas y los tramos marcados como no utilizables quedan como huecos: nunca se dibujan ni cuentan para distancias, velocidades, mapas ni pases.` +
+    (misfit ? `<br><b>Aviso:</b> el campo del archivo (${M.PL} × ${M.PW} m) no coincide con el del partido (${F.L} × ${F.W} m${hasCalib(m) ? '' : ', fútbol 11 porque no está calibrado'}): las posiciones se escalan a este campo.` : ''),
+    select: {label: 'Equipo propio', options: [{value: defOwn, label: `${defOwn === 'home' ? M.home.name : M.away.name} (${defOwn === 'home' ? 'local' : 'visitante'} en el archivo)`}, {value: defOwn === 'home' ? 'away' : 'home', label: `${defOwn === 'home' ? M.away.name : M.home.name} (${defOwn === 'home' ? 'visitante' : 'local'} en el archivo)`}]},
+    buttons: [{label: 'Cancelar', value: null}, {label: 'Continuar', value: 'yes', kind: 'primary'}]});
+  if (r1.value !== 'yes') return;
+  const own = r1.selected === 'away' ? 'away' : 'home';
+  /* 2 · hacia dónde ataca el propio en este clip (home_attacks vale para todo el clip) */
+  let ownRight;
+  if (M.attacks) ownRight = (M.attacks === 'right') === (own === 'home');
+  else {
+    const r2 = await ask({title: 'Dirección de ataque', text: 'El archivo no dice hacia dónde ataca cada equipo (dirección desconocida). En la app el propio se dibuja siempre atacando hacia la derecha: dime hacia dónde ataca el propio <b>en el dibujo de pitch-replay</b> de este clip. Si no lo sabes, deja «derecha» y compruébalo luego en el Campo 2D (si sale al revés, vuelve a importar eligiendo la otra).',
+      select: {label: 'El propio ataca hacia', options: [{value: 'R', label: 'la derecha (+x)'}, {value: 'L', label: 'la izquierda (−x)'}]},
+      buttons: [{label: 'Cancelar', value: null}, {label: 'Continuar', value: 'yes', kind: 'primary'}]});
+    if (r2.value !== 'yes') return;
+    ownRight = r2.selected !== 'L';
+  }
+  /* 3 · en qué segundo del vídeo de este partido empieza el clip */
+  const opts = [];
+  if (M.vs) opts.push({value: String(M.vs), label: `Donde indica el archivo: segundo ${fmtShort(M.vs)} del vídeo original${M.video ? ' (' + M.video + ')' : ''}`});
+  opts.push({value: '0', label: 'Al inicio del vídeo (0:00)'});
+  if (curMatch === m.id && ready() && video.currentTime > .5) opts.push({value: String(+video.currentTime.toFixed(2)), label: `En el instante actual del vídeo (${fmtShort(video.currentTime)})`});
+  if (m.h1 != null && m.h1 > 0) opts.push({value: String(m.h1), label: `Al inicio de la 1.ª parte (${fmtShort(m.h1)})`});
+  if (m.h2 != null && m.h2 > 0) opts.push({value: String(m.h2), label: `Al inicio de la 2.ª parte (${fmtShort(m.h2)})`});
+  const r3 = await ask({title: 'Sincronizar con el vídeo', text: `El segundo 0 del clip (${fmtShort(S.dur)} de duración) ¿en qué instante del vídeo de este partido cae?` + (mtHas(m) ? '<br><b>Este partido ya tiene seguimiento:</b> se sustituirá entero por el importado (no se puede deshacer; si quieres conservarlo, guarda antes el proyecto).' : ''),
+    select: {label: 'El clip empieza', options: opts},
+    buttons: [{label: 'Cancelar', value: null}, {label: mtHas(m) ? 'Sustituir e importar' : 'Importar', value: 'yes', kind: mtHas(m) ? 'danger' : 'primary'}]});
+  if (r3.value !== 'yes') return;
+  const off = Math.max(0, +r3.selected || 0);
+  const R = prBuild(m, M, C, S, {own, ownRight, off});
+  if (!R.players.length && !R.ball){ await ask({title: 'Importar seguimiento', text: 'Después de quitar las posiciones no vistas y los tramos no utilizables no queda ningún dato. No se ha importado nada.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]}); return; }
+  if (mt.on && curMatch === m.id && mt.run) mt.run.cancel = true;
+  const tk = {step: MT_STEP, players: R.players, rev: R.rev, ev: [], anc: {}}; if (R.ball) tk.ball = 1;
+  m.track = tk; MT.set(m.id, {P: R.P});
+  mt.undo = mt.undo.filter(s => s.mid !== m.id); mt.redo = mt.redo.filter(s => s.mid !== m.id); mt.sel = null;
+  mtChanged(m, true); mtEvents(m); save(); await mtIdbPut(m.id);
+  if (curMatch === m.id){ map2d = true; try{ localStorage.setItem('tacticalab:map2d', '1'); }catch(e){} }
+  renderAll(); renderMap2d(true); mtStripAll(); if (mt.on && curMatch === m.id){ mtUI(); mtPaint(); }
+  if ($('#paBody')) passStatsRender();
+  const nA = R.players.filter(p => p.team === 'A').length, nB = R.players.length - nA, nev = (tk.ev || []).length;
+  await ask({title: 'Seguimiento importado', text:
+    `${nA} jugador${nA === 1 ? '' : 'es'} propio${nA === 1 ? '' : 's'}, ${nB} rival${nB === 1 ? '' : 'es'}${R.ball ? ' y el balón' : ' (el archivo no trae balón: sin posesión ni pases)'} · ${R.used.toLocaleString('es-ES')} posiciones (5 por segundo) desde el ${fmtShort(off)} del vídeo${R.ball ? ` · ${nev} pases y pérdidas calculados` : ''}.` +
+    (R.dropped ? `<br>${R.dropped} pista${R.dropped === 1 ? '' : 's'} más corta${R.dropped === 1 ? '' : 's'} no se importa${R.dropped === 1 ? '' : 'n'} (máximo ${MT_MAXP} jugadores).` : '') +
+    '<br>El número de cada jugador es el de su pista en pitch-replay, <b>no su dorsal</b>: el archivo no sabe quién es cada uno. ' +
+    (curMatch === m.id && ready() ? 'Reproduce el vídeo con el Campo 2D abierto para verlos moverse; las estadísticas están en Resumen → «Balón y pases» → ámbito «Partido».' : 'Abre el vídeo del partido para verlos en el Campo 2D; las estadísticas ya están en Resumen → «Balón y pases» → ámbito «Partido».'),
+    buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+}
+function prPick(dir){
+  prMid = dmId; if ($('#dlgMatch').open) $('#dlgMatch').close();
+  const inp = $(dir ? '#filePRDir' : '#filePR'); inp.value = ''; inp.click();
+}
+$('#dmTrackImp').onclick = () => prPick(false);
+$('#dmTrackImpDir').onclick = () => prPick(true);
+$('#filePR').onchange = $('#filePRDir').onchange = e => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) prImport(l); };
+
 $('#trkToMT').onclick = async () => {
   const c = trkClip(); if (!c || !hasTrk(c)){ flash('Este corte no tiene seguimiento propio que pasar'); return; }
   const r = await ask({title: 'Pasar al seguimiento del partido', text: 'Las posiciones de este corte pasan al seguimiento continuo del partido y el corte deja de tener seguimiento propio (los pases corregidos a mano se conservan).', buttons: [{label: 'Cancelar', value: null}, {label: 'Pasar', value: 'yes', kind: 'primary'}]});

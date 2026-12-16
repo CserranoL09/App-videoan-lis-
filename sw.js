@@ -1,11 +1,12 @@
 /* Táctica Lab · service worker (instalar la app y abrirla sin conexión)
    · La app (index.html) se pide primero a internet: con conexión siempre llega la última versión.
      Sin conexión, o si tarda más de 3 s, se abre la copia guardada.
-   · Fuentes de Google y la librería de Excel se guardan al instalar y se sirven desde la copia.
+   · Fuentes de Google, la librería de Excel y el lector de Parquet se guardan al instalar y se sirven desde la copia.
    · Los vídeos nunca pasan por aquí: se abren desde el dispositivo. */
 const APP = 'tacticalab-app-v1', EXT = 'tacticalab-ext-v1';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap';
 const XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const PARQUET = 'https://cdn.jsdelivr.net/npm/hyparquet@1.35.2/+esm';   // v3.21 · lector de Parquet para «Importar seguimiento»
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const EXT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
 
@@ -25,6 +26,7 @@ self.addEventListener('install', e => {
       }
     }catch(err){}
     try{ const r = await fetch(XLSX, {mode: 'cors'}); if (r.ok) await ext.put(XLSX, r); }catch(err){}
+    try{ const r = await fetch(PARQUET, {mode: 'cors'}); if (r.ok) await ext.put(PARQUET, r); }catch(err){}
     self.skipWaiting();
   })());
 });
