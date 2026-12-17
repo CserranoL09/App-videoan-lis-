@@ -1190,6 +1190,26 @@ body.mt-on #map2d button{pointer-events:auto}
 .prhelp summary{cursor:pointer;color:var(--fg)}
 .prhelp p{margin:.35rem 0}
 .prhelp code{font-family:'JetBrains Mono',monospace;font-size:.74rem;word-break:break-all;background:var(--bg2);padding:.05rem .25rem;border-radius:4px}
+/* v3.22 · cortes propuestos */
+.autobar{border-color:var(--line)}
+.ab-btns{display:flex;flex-wrap:wrap;gap:.4rem}
+.ab-prog{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.82rem;color:var(--muted)}
+.ab-pbar{flex:1 1 12rem;min-width:0;height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.ab-pbar span{display:block;height:100%;width:0;background:var(--accent-hi);transition:width .3s}
+.ab-top{display:flex;flex-wrap:wrap;gap:.4rem .8rem;font-size:.82rem;margin:.2rem 0 .4rem}
+.ab-top label{display:flex;align-items:center;gap:.35rem;min-width:0}
+.ab-top select{max-width:12rem;min-width:0}
+.ab-list{display:flex;flex-direction:column;gap:.3rem;max-height:18rem;overflow:auto;padding-right:.2rem}
+.ab-it{display:flex;align-items:center;gap:.55rem;padding:.3rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);min-width:0}
+.ab-th{flex:0 0 64px;width:64px;height:36px;border-radius:4px;background:#0006;overflow:hidden}
+.ab-th img{width:100%;height:100%;object-fit:cover;display:block}
+.ab-tx{flex:1 1 auto;min-width:0;font-size:.82rem;line-height:1.3}
+.ab-tx small{color:var(--muted)}
+.ab-bt{display:flex;gap:.3rem;flex:0 0 auto}
+.ab-bt button{font-size:.78rem;padding:.3rem .5rem}
+.ab-foot{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem}
+.ab-foot .sp{flex:1}
+@media (max-width:520px){ .ab-it{flex-wrap:wrap} .ab-bt{width:100%;justify-content:flex-end} }
 </style>
 </head>
 <body>
@@ -1522,7 +1542,19 @@ body.mt-on #map2d button{pointer-events:auto}
       <div class="sy-row" id="syRow2"><span class="sy-l">Inicio de la 2.ª parte</span><b class="mono" id="syH2v">sin marcar</b><button type="button" id="syH2">Marcar aquí</button><button type="button" id="syGo2">Ir</button></div>
       <label class="sy-off">Desfase global <input type="range" id="syOff" min="-30" max="30" step="0.5" value="0" aria-describedby="syOffV"> <b class="mono" id="syOffV">0,0 s</b></label>
       <div class="sy-prev" id="syPrev" aria-label="Vista previa de los cortes"></div>
+      <p class="hint" style="font-size:.78rem">Confirmar no se puede deshacer con Ctrl+Z: si algo queda mal, vuelve a ✎ del partido → «Ajustar sincronización».</p>
       <div class="sy-btns"><button type="button" id="syCancel" class="ghost">Ahora no</button><button type="button" id="syOk" class="primary">Confirmar y crear los cortes</button></div>
+    </div>
+    <div class="syncbar autobar" id="autoBar" hidden role="region" aria-labelledby="abTitle">
+      <h4 id="abTitle">Cortes propuestos</h4>
+      <p class="hint" id="abHint"></p>
+      <div class="ab-prog" id="abProg" hidden><div class="ab-pbar"><span id="abProgBar"></span></div><span class="mono" id="abProgTxt"></span></div>
+      <div class="ab-btns" id="abBtns"></div>
+      <div id="abListWrap" hidden>
+        <div class="ab-top"><label>Etiqueta para los aceptados <select id="abCat" aria-label="Etiqueta de los cortes aceptados"></select></label><label>Mostrar <select id="abShow" aria-label="Tipo de propuesta"><option value="all">todas</option><option value="ev">eventos del seguimiento</option><option value="close">antes de un primer plano o repetición</option><option value="still">reanudaciones tras una parada</option></select></label></div>
+        <div class="ab-list" id="abList" aria-label="Cortes propuestos"></div>
+        <div class="ab-foot"><span class="sp"></span><button type="button" id="abNoAll" class="ghost">Descartar todas</button><button type="button" id="abAll" class="primary">Aceptar todas</button></div>
+      </div>
     </div>
     <div class="ctp" id="ctp" hidden role="region" aria-label="Línea de tiempo de cortes por etiqueta">
       <div class="ctp-resize" id="ctpResize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Altura del panel: flechas arriba y abajo; doble clic para altura automática" title="Arrastra para cambiar la altura · doble clic: automática"></div>
@@ -1693,7 +1725,7 @@ body.mt-on #map2d button{pointer-events:auto}
     </details>
   </div>
   <div class="drow">
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button id="dmSync" class="primary" hidden>🎬 Añadir el vídeo y sincronizar</button><button id="dmRelink">Vincular otro vídeo…</button><button id="dmCalib" title="Marca 4 puntos conocidos del campo en el vídeo para guardar posiciones reales">📐 Calibrar el campo</button><button id="dmDelete" class="danger">Borrar partido</button></div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button id="dmSync" class="primary" hidden>🎬 Añadir el vídeo y sincronizar</button><button id="dmRelink">Vincular otro vídeo…</button><button id="dmProp" type="button" title="Buscar cortes automáticamente en el vídeo o proponerlos desde el seguimiento, y revisarlos">Cortes propuestos…</button><button id="dmCalib" title="Marca 4 puntos conocidos del campo en el vídeo para guardar posiciones reales">📐 Calibrar el campo</button><button id="dmDelete" class="danger">Borrar partido</button></div>
     <div><button id="dmDone" class="primary">Hecho</button></div>
   </div>
 </dialog>
@@ -1932,8 +1964,14 @@ const stage = $('#stage');
 /* =========================================================
    VERSIÓN Y NOVEDADES
    ========================================================= */
-const APP_VERSION = '3.21';
+const APP_VERSION = '3.22';
 const CHANGELOG = [
+  {v:'3.22', date:'Diciembre 2026', items:[
+    '<b>Cortes propuestos:</b> al abrir un vídeo sin cortes, una barra discreta bajo la línea de tiempo ofrece «Buscar cortes automáticamente». La app mira el vídeo en este ordenador (sin IA y sin subir nada) y propone la jugada de antes de un primer plano o una repetición, y las reanudaciones tras una parada (posible balón parado). Se puede pausar, cancelar y continuar otro día. Nunca empieza sola.',
+    'Si el partido tiene seguimiento (propio o importado de pitch-replay), «Proponer cortes del seguimiento» propone un corte por cada pase propio, pérdida o recuperación, <b>sin necesidad de calibrar</b>.',
+    'Nada se convierte en corte sin revisarlo: cada propuesta tiene miniatura, ▶ para verla, «Aceptar» (con la etiqueta que elijas) y ✕; también «Aceptar todas» y «Descartar todas». Lo aceptado se deshace con Ctrl+Z. Las propuestas se guardan en el proyecto (formato «version» 18; los proyectos anteriores se abren igual). Acceso también desde ✎ del partido → «Cortes propuestos…».',
+    'Arreglos: «Importar eventos» avisa si el archivo ya se había importado (omitir repetidos) y descarta los eventos que caen fuera del vídeo también cuando el partido de destino no está abierto; «Crear cortes de pases / pérdidas / recuperaciones» ya no repite cortes que existen; la sincronización del directo explica que se corrige con ✎ (no con Ctrl+Z).'
+  ]},
   {v:'3.21', date:'Diciembre 2026', items:[
     '<b>Importar seguimiento (pitch-replay · Metrica · SkillCorner):</b> en la ficha del partido, «Importar seguimiento (pitch-replay)…» trae las posiciones de jugadores y balón que ya ha calculado fuera de la app el programa gratuito pitch-replay (una carpeta con match.json y frames.parquet o frames.csv, o un .zip con ellos). Se elige qué equipo es el propio, hacia dónde ataca y en qué instante del vídeo empieza el clip, y los datos pasan al seguimiento del partido: Campo 2D, posesión, pases, red de pases, estadísticas físicas, Resumen, Informe y Excel funcionan igual que con el seguimiento hecho en la app.',
     'Es una <b>importación</b>: Táctica Lab no detecta jugadores ni ejecuta modelos de IA. Las posiciones que el archivo marca como no vistas y los tramos no utilizables quedan como huecos (nunca se inventan). El número de cada jugador es el de su pista en pitch-replay, no su dorsal. Como máximo se importan 24 jugadores (los que más se ven); árbitros y objetos desconocidos no se importan.',
@@ -2342,6 +2380,8 @@ function sanitizeMatches(arr){
     const calib = sanitizeCalib(m.calib); if (calib) out[out.length-1].calib = calib;   // v3.12
     const track = sanitizeMT(m.track); if (track) out[out.length-1].track = track;   // v3.18
     const camd = sanitizeCmot(m.cmot); if (camd) out[out.length-1].cmot = camd;   // v3.19
+    const prop = sanitizeProposals(m.proposals); if (prop) out[out.length-1].proposals = prop;   // v3.22
+    const scan = sanitizeScan(m.scan); if (scan) out[out.length-1].scan = scan;   // v3.22
   });
   return {matches: out, map};
 }
@@ -2389,7 +2429,7 @@ const FIXED_KEYS = new Set(Object.values(KEY));
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function save(){
   try{ localStorage.setItem(KEY.cats, JSON.stringify(state.cats)); }catch(e){}
-  try{ localStorage.setItem(KEY.project, JSON.stringify({version:17, matches:state.matches, clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards})); }
+  try{ localStorage.setItem(KEY.project, JSON.stringify({version:18, matches:state.matches, clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards})); }
   catch(e){ flash('No se pudo guardar en este navegador (almacenamiento lleno). Usa «Guardar proyecto» para no perder el trabajo.', 5000); }
 }
 function saveBrand(){ try{ localStorage.setItem(KEY.brand, JSON.stringify(brand)); }catch(e){ flash('No se pudo guardar el escudo en este navegador (imagen demasiado grande)', 3500); } }
@@ -2625,6 +2665,8 @@ async function openMatch(id){
     return;
   }
   renderAll();
+  if (autoScan && autoScan.mid !== id) autoScan.pause = true;   // v3.22: el análisis es del partido que se estaba viendo
+  propShowBar();
 }
 function showDropMsg(title, html, isErr){
   $('#dropTitle').textContent = title; $('#dropText').innerHTML = html;
@@ -4052,7 +4094,7 @@ $('#catReset').onclick = async () => {
    GUARDAR / CARGAR PROYECTO (v5 con partidos y registro en directo; abre también v4 y proyectos v1–v3 de un solo vídeo)
    ========================================================= */
 $('#btnSave').onclick = () => {
-  const data = {app:'TacticaLab', version:17, appVersion:APP_VERSION, created:new Date().toISOString(), brand, players, cats:state.cats, matches:state.matches.map(m => cmotExportMatch(mtExportMatch(m))), clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards};
+  const data = {app:'TacticaLab', version:18, appVersion:APP_VERSION, created:new Date().toISOString(), brand, players, cats:state.cats, matches:state.matches.map(m => cmotExportMatch(mtExportMatch(m))), clips:state.clips, playlists:state.playlists, cur:state.cur, boards:state.boards};
   const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const one = state.matches.length === 1 ? baseFile(state.matches[0].fileName) : 'tactica-lab';
   download(`${slug(one)}_analisis_${stamp}.json`, new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
@@ -5391,8 +5433,13 @@ $('#fileEvents').onchange = async e => {
   $('#ieMap').querySelectorAll('select').forEach(s => { s.value = map[s.dataset.k] != null ? String(map[s.dataset.k]) : ''; s.onchange = () => { if (s.value === '') delete ie.map[s.dataset.k]; else ie.map[s.dataset.k] = +s.value; renderImportPreview(); }; });
   renderImportPreview();
   $('#dlgImport').showModal();
+  ieProbeDur();
 };
-$('#ieMatch').onchange = e => { if (ie){ ie.mid = e.target.value; renderImportPreview(); } };
+function ieProbeDur(){   // v3.22: duración del vídeo del partido de destino, aunque no esté abierto
+  if (!ie) return; const mid = ie.mid; ie.dur = null; ie.durWait = mid !== curMatch && !!urls[mid];
+  videoDur(mid).then(d => { if (ie && ie.mid === mid){ ie.dur = d; ie.durWait = false; renderImportPreview(); } });
+}
+$('#ieMatch').onchange = e => { if (ie){ ie.mid = e.target.value; ieProbeDur(); renderImportPreview(); } };
 ['iePre','iePost'].forEach(id => { $('#'+id).oninput = () => ie && renderImportPreview(); $('#'+id).addEventListener('keydown', e => e.stopPropagation()); });
 $('#ieCancel').onclick = () => { $('#dlgImport').close(); ie = null; };
 
@@ -5440,7 +5487,7 @@ function buildImport(){
   const m = matchById(ie.mid), half = (m && m.half) || 45, M = ie.map, get = (r, k) => M[k] != null ? (r[M[k]] ?? '') : '';
   const sec = id => { const n = Math.round(+$('#'+id).value); return isFinite(n) ? clamp(n, 0, 60) : 5; };
   const pre = sec('iePre'), post = Math.max(sec('iePost'), pre ? 0 : 1);
-  const dur = m && m.id === curMatch && video.duration ? video.duration : Infinity;
+  const dur = m && m.id === curMatch && video.duration ? video.duration : (ie.dur || Infinity);
   const catByNorm = new Map(state.cats.map(c => [normTxt(c.name), c])), newCats = new Map();
   const items = ie.rows.map(r => {
     const it = {r, err:''};
@@ -5481,7 +5528,8 @@ function renderImportPreview(){
   $('#ieSum').innerHTML = noCat || noTime ? `<b>Elige al menos la columna de la etiqueta y la del minuto de juego o la del tiempo de vídeo.</b>`
     : `Se importarán <b>${b.ok.length}</b> de ${b.items.length} filas.` + (Object.keys(errs).length ? ` No se importarán: ${Object.entries(errs).map(([k, n]) => `${n} ${esc(k)}`).join(', ')}.` : '')
       + (b.newCats.length ? ` Se crearán <b>${b.newCats.length}</b> etiqueta${b.newCats.length === 1 ? '' : 's'} nueva${b.newCats.length === 1 ? '' : 's'}: ${b.newCats.map(esc).join(', ')}.` : '')
-      + (M.video != null && M.minute != null ? ' Si una fila trae los dos, se usa el tiempo de vídeo.' : '');
+      + (M.video != null && M.minute != null ? ' Si una fila trae los dos, se usa el tiempo de vídeo.' : '')
+      + (ie.mid !== curMatch && !ie.dur ? (ie.durWait ? ' Comprobando la duración del vídeo de ese partido…' : ' <b>No se conoce la duración del vídeo de ese partido</b> (no está vinculado): los eventos que caigan después del final no se pueden descartar.') : '');
   $('#ieOk').disabled = noCat || noTime || !b.ok.length;
   $('#ieOk').textContent = b.ok.length ? `Importar ${b.ok.length} evento${b.ok.length === 1 ? '' : 's'}` : 'Importar';
 }
@@ -5494,6 +5542,15 @@ $('#ieOk').onclick = async () => {
     const r = await ask({title:'Etiquetas nuevas', text:`En tu sistema no existe${b.newCats.length === 1 ? '' : 'n'} <b>${b.newCats.length}</b> etiqueta${b.newCats.length === 1 ? '' : 's'} del archivo: <b>${b.newCats.map(esc).join(', ')}</b>. Se crearán (modo manual) para poder importar los eventos. Podrás cambiarles el nombre o el color en «Editar etiquetas».`,
       buttons:[{label:'Volver', value:null}, {label:'Crear e importar', value:'yes', kind:'primary'}]});
     if (r.value !== 'yes'){ dlg.showModal(); return; }
+  }
+  // v3.22: los eventos que ya están como cortes (misma etiqueta, mismo inicio y fin) no se repiten sin preguntar
+  const dupSet = new Set(b.ok.filter(it => { const c = state.cats.find(x => normTxt(x.name) === normTxt(it.catName)); return c && sameClip(it.raw.matchId, c.id, +it.raw.start.toFixed(2), +it.raw.end.toFixed(2)); }));
+  if (dupSet.size){
+    const dlg = $('#dlgImport'); if (dlg.open) dlg.close();
+    const r = await ask({title: 'Eventos repetidos', text: `${dupSet.size === b.ok.length ? 'Todos los eventos' : `<b>${dupSet.size}</b> de los ${b.ok.length} eventos`} ya están en este partido como cortes, con la misma etiqueta y el mismo inicio y fin (¿has importado este archivo antes?).`,
+      buttons: [{label: 'Volver', value: null}, {label: 'Importar todos', value: 'all'}].concat(dupSet.size < b.ok.length ? [{label: 'Omitir los repetidos', value: 'skip', kind: 'primary'}] : [])});
+    if (!r.value){ dlg.showModal(); return; }
+    if (r.value === 'skip') b.ok = b.ok.filter(it => !dupSet.has(it));
   }
   pushUndo('importar eventos');
   const add = sanitizeCats(b.newCats.map((n, i) => ({id: uid(), name: n, color: IE_COLORS[(state.cats.length + i) % IE_COLORS.length], desc: [], mode: 'manual'}))).cats;
@@ -9231,8 +9288,10 @@ async function openMT(fromStart){
   if (!ready()){ flash('Abre el vídeo del partido para seguirlo'); return; }
   const m = matchById(curMatch);
   if (!hasCalib(m)){
-    const r = await ask({title: 'Calibrar el campo', text: 'Para seguir el partido sobre el campo real, primero hay que calibrar el campo (4 puntos conocidos en el vídeo). Si la cámara se mueve, la calibración deja de valer y esos tramos no se pueden seguir.', buttons: [{label: 'Ahora no', value: null}, {label: 'Calibrar el campo', value: 'yes', kind: 'primary'}]});
-    if (r.value === 'yes') openCalib();
+    const hasEv = !!(m.track && (m.track.ev || []).some(e => !e.del));
+    const r = await ask({title: 'Calibrar el campo', text: 'Para seguir el partido sobre el campo real, primero hay que calibrar el campo (4 puntos conocidos en el vídeo). Si la cámara se mueve, la calibración deja de valer y esos tramos no se pueden seguir.' + (hasEv ? '<br>Este partido ya tiene pases y pérdidas (por ejemplo, importados de pitch-replay): para crear cortes con ellos no hace falta calibrar.' : ''),
+      buttons: [{label: 'Ahora no', value: null}].concat(hasEv ? [{label: 'Proponer cortes de los eventos', value: 'prop'}] : [], [{label: 'Calibrar el campo', value: 'yes', kind: 'primary'}])});
+    if (r.value === 'yes') openCalib(); else if (r.value === 'prop') propFromTrack(m.id);
     return;
   }
   if (trk.on) closeTrk();
@@ -9473,8 +9532,10 @@ $('#mtToClips').onclick = async () => {
   if (!evs.length){ flash('No hay eventos de ese tipo'); return; }
   const dur = video.duration || 1e7, wins = [];
   evs.forEach(e => { const a = Math.max(0, e.t - 4), b = Math.min(dur, (e.t2 != null ? e.t2 : e.t) + 4), L = wins[wins.length - 1]; if (L && a <= L[1] + .5) L[1] = Math.max(L[1], b); else wins.push([a, b]); });
-  const use = wins.slice(0, 150), nm = {pass: 'pases', loss: 'pérdidas', rec: 'recuperaciones'}[kind];
-  const r = await ask({title: 'Crear cortes', text: `Se van a crear ${nCortes(use.length)} de «${catById(cat).name}» a partir de ${evs.length} ${nm} (4 s antes y 4 s después; los que se solapan se unen)${wins.length > 150 ? '. Solo los 150 primeros.' : '.'}`, buttons: [{label: 'Cancelar', value: null}, {label: 'Crear cortes', value: 'yes', kind: 'primary'}]});
+  const all = wins.filter(w => !sameClip(m.id, cat, +w[0].toFixed(2), +w[1].toFixed(2))), dupN = wins.length - all.length;
+  if (!all.length){ flash(`Esos ${nCortes(wins.length)} ya existen con esa etiqueta: no se repiten`, 3000); return; }
+  const use = all.slice(0, 150), nm = {pass: 'pases', loss: 'pérdidas', rec: 'recuperaciones'}[kind];
+  const r = await ask({title: 'Crear cortes', text: `Se van a crear ${nCortes(use.length)} de «${catById(cat).name}» a partir de ${evs.length} ${nm} (4 s antes y 4 s después; los que se solapan se unen)${dupN ? `; ${dupN} ya existía${dupN === 1 ? '' : 'n'} y no se repite${dupN === 1 ? '' : 'n'}` : ''}${all.length > 150 ? '. Solo los 150 primeros.' : '.'}`, buttons: [{label: 'Cancelar', value: null}, {label: 'Crear cortes', value: 'yes', kind: 'primary'}]});
   if (r.value !== 'yes') return;
   pushUndo('crear cortes desde eventos');
   use.forEach(w => state.clips.push({id: uid(), matchId: m.id, cat, start: +w[0].toFixed(2), end: +w[1].toFixed(2), team: kind === 'pass' || kind === 'loss' ? 'Propio' : 'Propio', result: '', note: `Seguimiento · ${nm}`, zone: null, players: [], drawings: [], tags: {}}));
@@ -9928,7 +9989,7 @@ async function prImport(list){
     (R.dropped ? `<br>${R.dropped} pista${R.dropped === 1 ? '' : 's'} más corta${R.dropped === 1 ? '' : 's'} no se importa${R.dropped === 1 ? '' : 'n'} (máximo ${MT_MAXP} jugadores).` : '') +
     '<br>El número de cada jugador es el de su pista en pitch-replay, <b>no su dorsal</b>: el archivo no sabe quién es cada uno. ' +
     (curMatch === m.id && ready() ? 'Reproduce el vídeo con el Campo 2D abierto para verlos moverse; las estadísticas están en Resumen → «Balón y pases» → ámbito «Partido».' : 'Abre el vídeo del partido para verlos en el Campo 2D; las estadísticas ya están en Resumen → «Balón y pases» → ámbito «Partido».'),
-    buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+    buttons: [{label: 'Entendido', value: null, kind: nev ? '' : 'primary'}].concat(nev ? [{label: 'Proponer cortes de los pases', value: 'prop', kind: 'primary'}] : [])}).then(r => { if (r && r.value === 'prop') propFromTrack(m.id); });
 }
 function prPick(dir){
   prMid = dmId; if ($('#dlgMatch').open) $('#dlgMatch').close();
@@ -9937,6 +9998,273 @@ function prPick(dir){
 $('#dmTrackImp').onclick = () => prPick(false);
 $('#dmTrackImpDir').onclick = () => prPick(true);
 $('#filePR').onchange = $('#filePRDir').onchange = e => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) prImport(l); };
+
+/* =========================================================
+   v3.22 · CORTES PROPUESTOS
+   Nada se convierte en corte sin que el analista lo vea: las propuestas viven en match.proposals
+   ([{id, s, e, k:'ev'|'close'|'still', why, team?, no?, clip?}]: no = descartada; clip = aceptada, id del corte)
+   y match.scan ({t: segundos ya analizados, done, off: no ofrecer al abrir, nogreen}).
+   Dos fuentes: (A) los eventos del seguimiento del partido (propio o importado de pitch-replay) y
+   (B) el análisis del propio vídeo en el navegador, sin IA: cambios a primer plano / repetición
+   (poco césped tras un plano general) y paradas de juego (poco movimiento en un plano general).
+   ========================================================= */
+const PROP_MAX = 600, SCAN_STEP = 0.5, SCAN_W = 128, SCAN_H = 72;
+const PROP_K = {ev: 'eventos del seguimiento', close: 'antes de un primer plano o repetición', still: 'reanudaciones tras una parada'};
+let autoScan = null, propHideFor = null, propThumbs = new Map(), propThumbQ = [], propThumbBusy = false;
+const durCache = {};
+function sanitizeProposals(a){
+  if (!Array.isArray(a)) return null;
+  const out = a.slice(0, PROP_MAX).map(p => {
+    if (!p || typeof p !== 'object') return null;
+    const s = cleanNum(p.s), e = cleanNum(p.e);
+    if (s == null || e == null || !(e > s) || e - s > 600) return null;
+    const o = {id: cleanId(p.id), s: +s.toFixed(2), e: +e.toFixed(2), k: ['ev', 'close', 'still'].includes(p.k) ? p.k : 'still', why: cleanStr(p.why, 120)};
+    if (p.team === 'Propio' || p.team === 'Rival') o.team = p.team;
+    if (p.no) o.no = 1;
+    if (typeof p.clip === 'string' && p.clip) o.clip = cleanId(p.clip);
+    return o;
+  }).filter(Boolean);
+  return out.length ? out : null;
+}
+function sanitizeScan(o){
+  if (!o || typeof o !== 'object') return null;
+  const r = {t: Math.max(0, cleanNum(o.t) || 0)};
+  if (o.done) r.done = 1; if (o.off) r.off = 1; if (o.nogreen) r.nogreen = 1;
+  return r.t || r.done || r.off ? r : null;
+}
+/* duración del vídeo de un partido aunque no esté abierto (metadatos en un <video> aparte) */
+function videoDur(mid){
+  if (mid === curMatch && ready() && isFinite(video.duration)) return Promise.resolve(video.duration);
+  if (durCache[mid]) return Promise.resolve(durCache[mid]);
+  if (!urls[mid]) return Promise.resolve(null);
+  return new Promise(res => {
+    const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+    const done = d => { clearTimeout(to); v.removeAttribute('src'); try{ v.load(); }catch(e){} if (d) durCache[mid] = d; res(d || null); };
+    const to = setTimeout(() => done(null), 10000);
+    v.onloadedmetadata = () => done(isFinite(v.duration) ? v.duration : null); v.onerror = () => done(null);
+    v.src = urls[mid];
+  });
+}
+const sameClip = (mid, cat, s, e) => state.clips.find(c => c.matchId === mid && c.cat === cat && Math.abs(c.start - s) < .5 && Math.abs(c.end - e) < .5);
+const propPending = m => (m && m.proposals || []).filter(p => !p.no && !(p.clip && clipById(p.clip)));
+/* añade propuestas sin repetir: se salta lo que se solapa más de la mitad con otra propuesta */
+function propAdd(m, list){
+  const cur = m.proposals || []; let n = 0;
+  list.forEach(p => {
+    if (cur.length >= PROP_MAX) return;
+    const L = p.e - p.s;
+    if (cur.some(q => Math.min(q.e, p.e) - Math.max(q.s, p.s) > .5*Math.min(L, q.e - q.s))) return;
+    cur.push(Object.assign({id: uid()}, p)); n++;
+  });
+  cur.sort((a, b) => a.s - b.s); m.proposals = cur; return n;
+}
+/* ---------- A · desde los eventos del seguimiento del partido ---------- */
+async function propFromTrack(mid){
+  const m = matchById(mid), tk = m && m.track; if (!tk) return;
+  const evs0 = (tk.ev || []).filter(e => !e.del); if (!evs0.length){ flash('El seguimiento de este partido no tiene pases ni pérdidas'); return; }
+  const r = await ask({title: 'Proponer cortes del seguimiento', text: `El seguimiento tiene ${evs0.length} eventos del balón. Cada uno propone un corte de 4 s antes a 4 s después (los que se solapan se unen). Saldrán en «Cortes propuestos» para que los revises: ninguno se convierte en corte sin tu «Aceptar».`,
+    select: {label: 'Proponer', options: [{value: 'all', label: 'pases propios, pérdidas y recuperaciones'}, {value: 'pass', label: 'solo pases propios'}, {value: 'loss', label: 'solo pérdidas'}, {value: 'rec', label: 'solo recuperaciones'}]},
+    buttons: [{label: 'Cancelar', value: null}, {label: 'Proponer', value: 'yes', kind: 'primary'}]});
+  if (r.value !== 'yes') return;
+  const kind = r.selected || 'all', isK = (e, k) => k === 'pass' ? e.type === 'pass' && e.team === 'A' : k === 'loss' ? e.type === 'loss' && e.team === 'A' : e.type === 'loss' && e.team === 'B';
+  const kinds = kind === 'all' ? ['pass', 'loss', 'rec'] : [kind], dur = await videoDur(mid) || Infinity;
+  const name = {pass: 'pase propio', loss: 'pérdida', rec: 'recuperación'}, plural = {pass: 'pases propios', loss: 'pérdidas', rec: 'recuperaciones'};
+  const out = [];
+  kinds.forEach(k => {
+    const wins = [];
+    evs0.filter(e => isK(e, k)).sort((a, b) => a.t - b.t).forEach(e => {
+      const a = Math.max(0, e.t - 4), b = Math.min(dur, (e.t2 != null ? e.t2 : e.t) + 4), L = wins[wins.length - 1];
+      if (!(b > a)) return;
+      if (L && a <= L.e + .5){ L.e = Math.max(L.e, b); L.n++; } else wins.push({s: a, e: b, n: 1});
+    });
+    wins.forEach(w => out.push({s: +w.s.toFixed(2), e: +w.e.toFixed(2), k: 'ev', team: 'Propio', why: w.n === 1 ? `Seguimiento: ${name[k]}` : `Seguimiento: ${w.n} ${plural[k]}`}));
+  });
+  out.sort((a, b) => a.s - b.s);
+  const n = propAdd(m, out); save();
+  if (curMatch === mid) propShowBar(true);
+  flash(n ? `${n} corte${n === 1 ? '' : 's'} propuesto${n === 1 ? '' : 's'}: revísalos en «Cortes propuestos»` : 'No hay propuestas nuevas (ya estaban propuestas o aceptadas)', 3200);
+}
+/* ---------- B · análisis del vídeo en el navegador (sin IA) ---------- */
+async function scanStart(mid){
+  const m = matchById(mid); if (!m || !urls[mid] || autoScan) return;
+  if (exporting){ flash('Espera a que termine la generación del vídeo'); return; }
+  m.scan = m.scan || {t: 0}; delete m.scan.off; propHideFor = null;
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = urls[mid];
+  const cv = document.createElement('canvas'); cv.width = SCAN_W; cv.height = SCAN_H; const cx = cv.getContext('2d', {willReadFrequently: true});
+  const run = autoScan = {mid, pause: false, cancel: false, found: 0, black: 0, t0: performance.now(), tStart: m.scan.t};
+  propShowBar(true);
+  try{ await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('no se pudo abrir el vídeo')); setTimeout(() => rej(new Error('el vídeo tarda demasiado en abrirse')), 15000); }); }
+  catch(e){ autoScan = null; propShowBar(true); flash('No se pudo analizar: ' + e.message, 4000); return; }
+  const dur = v.duration; run.dur = dur; durCache[mid] = dur;
+  const seekTo = t => new Promise(res => { const f = () => { v.removeEventListener('seeked', f); res(); }; v.addEventListener('seeked', f); v.currentTime = t; setTimeout(f, 4000); });
+  let prevL = null, prevH = null, motion = [], gHist = [], greenOk = !m.scan.nogreen;
+  let genRun = 0, genAtClose = 0, closeRun = 0, closeStart = null, stillRun = 0, stillStart = null, lastSave = performance.now();
+  for (let t = m.scan.t; t < dur - .2; t += SCAN_STEP){
+    if (run.cancel || run.pause || !matchById(mid)) break;
+    await seekTo(t);
+    let px;
+    try{ cx.drawImage(v, 0, 0, SCAN_W, SCAN_H); px = cx.getImageData(0, 0, SCAN_W, SCAN_H).data; }
+    catch(e){ run.err = 'el navegador no deja leer la imagen de este vídeo (vídeo protegido)'; break; }
+    const N = SCAN_W*SCAN_H, L = new Uint8Array(N), H = new Float32Array(16); let sum = 0, green = 0;
+    for (let i = 0, j = 0; i < N; i++, j += 4){
+      const r = px[j], g = px[j + 1], b = px[j + 2], y = (r*77 + g*150 + b*29) >> 8;
+      L[i] = y; sum += y; H[y >> 4]++; if (g > 50 && g > r*1.08 && g > b*1.08) green++;
+    }
+    const luma = sum/N, gr = green/N;
+    m.scan.t = +(t + SCAN_STEP).toFixed(2);
+    if (luma < 14){ run.black += SCAN_STEP; prevL = null; genRun = closeRun = stillRun = 0; continue; }   // negro: no se analiza
+    if (gHist.length < 120) gHist.push(gr);
+    if (gHist.length === 120 && greenOk){ const md = gHist.slice().sort((a, b) => a - b)[60]; if (md < .15){ greenOk = false; m.scan.nogreen = 1; } }
+    let diff = 0, hd = 0;
+    if (prevL){ for (let i = 0; i < N; i++) diff += Math.abs(L[i] - prevL[i]); diff /= N; for (let k = 0; k < 16; k++) hd += Math.abs(H[k] - prevH[k]); hd /= 2*N; }
+    const cut = prevL && hd > .35 && diff > 18;
+    const general = !greenOk || gr >= .25, close = greenOk && gr < .12;
+    /* primer plano o repetición tras un plano general de al menos 6 s → la jugada de antes */
+    if (close){ if (!closeRun){ closeStart = t; genAtClose = genRun; } closeRun++; } else closeRun = 0;
+    if (closeRun === 4 && genAtClose >= 12){
+      const a = Math.max(0, closeStart - 10), b = closeStart + 1;
+      run.found += propAdd(m, [{s: +a.toFixed(2), e: +Math.min(dur, b).toFixed(2), k: 'close', why: `Antes de un primer plano o repetición (${fmtShort(closeStart)})`}]);
+    }
+    if (general && !cut) genRun++; else if (!general) genRun = 0; else genRun = 1;
+    /* parada: poco movimiento respecto a lo normal del último minuto, en plano general y sin cambio de plano */
+    if (prevL && !cut && general){
+      motion.push(diff); if (motion.length > 120) motion.shift();
+      const med = motion.slice().sort((a, b) => a - b)[motion.length >> 1] || 0;
+      const still = motion.length >= 20 && med > .02 && diff < .35*med;   // relativo a lo normal del último minuto (el ruido de compresión sube los dos)
+      if (still){ if (!stillRun) stillStart = t; stillRun++; }
+      else {
+        if (stillRun >= 12){
+          const a = Math.max(0, t - 3), b = Math.min(dur, t + 8);
+          run.found += propAdd(m, [{s: +a.toFixed(2), e: +b.toFixed(2), k: 'still', why: `Reanudación tras una parada de ${Math.round(stillRun*SCAN_STEP)} s: posible balón parado`}]);
+        }
+        stillRun = 0;
+      }
+    } else { stillRun = 0; if (cut) motion = []; }
+    prevL = L; prevH = H;
+    if (performance.now() - lastSave > 3000){ lastSave = performance.now(); save(); propBarProgress(); await new Promise(r => setTimeout(r, 0)); }
+  }
+  v.removeAttribute('src'); try{ v.load(); }catch(e){}
+  const mm = matchById(mid);
+  if (mm){
+    if (!run.err && !run.cancel && !run.pause && mm.scan.t >= dur - .3) mm.scan.done = 1;
+    save();
+  }
+  autoScan = null;
+  const secs = ((performance.now() - run.t0)/1000).toFixed(0);
+  if (run.err) await ask({title: 'Buscar cortes', text: `No se pudo analizar: ${esc(run.err)}. No se ha propuesto nada de esa parte.`, buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+  else if (mm && mm.scan.done) flash(`Análisis terminado en ${secs} s: ${run.found} propuesta${run.found === 1 ? '' : 's'} nueva${run.found === 1 ? '' : 's'}` + (run.black >= 2 ? ` · ${Math.round(run.black)} s en negro sin analizar` : '') + (mm.scan.nogreen ? ' · no se reconoce césped verde: solo se buscan paradas' : ''), 5000);
+  else if (run.pause) flash(`Análisis en pausa en ${fmtShort(mm ? mm.scan.t : 0)}: continúa cuando quieras`, 3000);
+  if (curMatch === mid) propShowBar(true);
+}
+/* ---------- barra «Cortes propuestos» (bajo la línea de tiempo) ---------- */
+function propRefresh(){ if (!$('#autoBar').hidden) propShowBar(true); }
+function propShowBar(force){
+  const bar = $('#autoBar'), m = matchById(curMatch);
+  if (!m || !urls[curMatch] || exporting || (propHideFor === m.id && !force)){ bar.hidden = true; return; }
+  if (force) propHideFor = null;
+  const pend = propPending(m), sc = m.scan || {}, running = autoScan && autoScan.mid === m.id;
+  const hasEv = !!(m.track && (m.track.ev || []).some(e => !e.del)), evProp = (m.proposals || []).some(p => p.k === 'ev');
+  const offer = !running && !pend.length && !sc.done && !sc.off;
+  if (!force && !running && !pend.length && (!offer || state.clips.some(c => c.matchId === m.id))){ bar.hidden = true; return; }
+  bar.hidden = false;
+  const dur = video.duration || 0;
+  $('#abTitle').textContent = running ? 'Buscando cortes en este vídeo…' : pend.length ? `Cortes propuestos · ${pend.length} por revisar` : 'Cortes propuestos';
+  $('#abHint').innerHTML = running ? '' :
+    (pend.length ? 'Revisa cada propuesta con ▶ y acéptala o descártala: solo las aceptadas se convierten en cortes (se pueden deshacer).'
+      : sc.done ? 'Ya se analizó todo el vídeo y no queda nada por revisar.'
+      : sc.t > 0 ? `El análisis se quedó en ${fmtShort(sc.t)} de ${fmtShort(dur)}.`
+      : '¿Buscar cortes automáticamente en este vídeo? La app mira el vídeo (sin IA y sin subir nada) y propone jugadas antes de primeros planos o repeticiones y reanudaciones tras paradas. Tú decides cuáles se quedan.');
+  const B = (id, lb, cls = '', t = '') => `<button type="button" id="${id}" class="${cls}" title="${esc(t)}">${lb}</button>`;
+  $('#abBtns').innerHTML = running
+    ? B('abPause', 'Pausar') + B('abCancel', 'Cancelar', 'ghost', 'Para el análisis; lo encontrado se conserva y puedes continuar más tarde')
+    : (!sc.done ? B('abScan', sc.t > 0 ? `Continuar el análisis (desde ${fmtShort(sc.t)})` : 'Buscar cortes automáticamente', pend.length ? '' : 'primary', 'Analiza el vídeo en este ordenador: puedes pausar y seguir otro día') : '')
+      + (hasEv && !evProp ? B('abTrack', 'Proponer cortes del seguimiento', '', 'Un corte por cada pase propio, pérdida o recuperación del seguimiento del partido') : '')
+      + ((m.proposals || []).some(p => p.no) ? B('abRestore', 'Recuperar descartadas', 'ghost') : '')
+      + (pend.length ? '' : B('abLater', 'Ahora no', 'ghost') + (offer ? B('abOff', 'No volver a preguntar en este partido', 'ghost') : ''));
+  $('#abProg').hidden = !running;
+  propBarProgress();
+  $('#abListWrap').hidden = !pend.length;
+  if (pend.length) propRenderList(m, pend); else $('#abList').innerHTML = '';
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('abScan', () => scanStart(m.id));
+  on('abPause', () => { if (autoScan) autoScan.pause = true; });
+  on('abCancel', () => { if (autoScan) autoScan.cancel = true; propHideFor = m.id; });
+  on('abTrack', () => propFromTrack(m.id));
+  on('abRestore', () => { let n = 0; (m.proposals || []).forEach(p => { if (p.no){ delete p.no; n++; } }); save(); propShowBar(true); flash(`${n} propuesta${n === 1 ? '' : 's'} recuperada${n === 1 ? '' : 's'}`); });
+  on('abLater', () => { propHideFor = m.id; bar.hidden = true; });
+  on('abOff', () => { m.scan = Object.assign(m.scan || {t: 0}, {off: 1}); save(); bar.hidden = true; flash('No se volverá a ofrecer. Puedes buscar cortes desde ✎ del partido → «Cortes propuestos»', 3500); });
+}
+function propBarProgress(){
+  const run = autoScan; if (!run || run.mid !== curMatch || $('#autoBar').hidden) return;
+  const m = matchById(run.mid), t = m && m.scan ? m.scan.t : 0, d = run.dur || video.duration || 1;
+  $('#abProgBar').style.width = Math.min(100, t/d*100).toFixed(1) + '%';
+  const el = (performance.now() - run.t0)/1000, rate = el > 2 ? (t - run.tStart)/el : 0;
+  $('#abProgTxt').textContent = `${fmtShort(t)} de ${fmtShort(d)} · ${run.found} propuesta${run.found === 1 ? '' : 's'}` + (rate > 0 ? ` · quedan ≈ ${Math.max(1, Math.round((d - t)/rate/60))} min` : '');
+  const pend = propPending(m); $('#abTitle').textContent = `Buscando cortes en este vídeo… (${pend.length} por revisar)`;
+  if (pend.length){ $('#abListWrap').hidden = false; propRenderList(m, pend); }
+}
+function propRenderList(m, pend){
+  const sel = $('#abCat'), keep = sel.value;
+  sel.innerHTML = state.cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if (state.cats.some(c => c.id === keep)) sel.value = keep;
+  const show = $('#abShow').value, list = pend.filter(p => show === 'all' || p.k === show), max = 150;
+  $('#abShow').querySelectorAll('option').forEach(o => { const n = o.value === 'all' ? pend.length : pend.filter(p => p.k === o.value).length; o.textContent = (o.value === 'all' ? 'todas' : PROP_K[o.value]) + ` (${n})`; });
+  $('#abList').innerHTML = list.slice(0, max).map(p => {
+    const key = m.id + '|' + p.s, th = propThumbs.get(key);
+    return `<div class="ab-it" data-id="${esc(p.id)}"><span class="ab-th" data-key="${esc(key)}">${th ? `<img src="${th}" alt="">` : ''}</span><span class="ab-tx"><b class="mono">${fmtShort(p.s)}</b> · ${Math.round(p.e - p.s)} s<br><small>${esc(p.why || PROP_K[p.k])}</small></span>`
+      + `<span class="ab-bt"><button type="button" data-a="play" title="Ver en el vídeo" aria-label="Ver la propuesta de ${fmtShort(p.s)}">▶</button><button type="button" data-a="ok" class="primary" title="Aceptar: crear el corte con la etiqueta elegida">Aceptar</button><button type="button" data-a="no" class="ghost" title="Descartar">✕</button></span></div>`;
+  }).join('') + (list.length > max ? `<p class="hint">y ${list.length - max} más (acepta o descarta estas para ver el resto)</p>` : '') + (!list.length ? '<p class="hint">No hay propuestas de este tipo.</p>' : '');
+  $('#abList').querySelectorAll('.ab-it').forEach(row => {
+    const p = (m.proposals || []).find(x => x.id === row.dataset.id);
+    row.querySelectorAll('button').forEach(b => b.onclick = () => {
+      if (!p) return;
+      if (b.dataset.a === 'play'){ if (!ready()) return; cancelFreeze(); playback = null; video.currentTime = p.s; previewStop = p.e; video.play(); }
+      else if (b.dataset.a === 'ok') propAccept(m, [p]);
+      else { p.no = 1; save(); propShowBar(true); }
+    });
+  });
+  list.slice(0, max).forEach(p => { const key = m.id + '|' + p.s; if (!propThumbs.has(key) && !propThumbQ.some(q => q.key === key)) propThumbQ.push({key, mid: m.id, t: Math.min(p.e, p.s + 2)}); });
+  propThumbNext();
+}
+async function propThumbNext(){
+  if (propThumbBusy || !propThumbQ.length) return;
+  propThumbBusy = true;
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto';
+  const cv = document.createElement('canvas'); cv.width = 96; cv.height = 54; const cx = cv.getContext('2d');
+  let src = null;
+  while (propThumbQ.length){
+    const q = propThumbQ.shift(); if (propThumbs.has(q.key) || !urls[q.mid]) continue;
+    if (src !== urls[q.mid]){ src = urls[q.mid]; v.src = src; await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; setTimeout(r, 8000); }); }
+    await new Promise(r => { const f = () => { v.removeEventListener('seeked', f); r(); }; v.addEventListener('seeked', f); v.currentTime = q.t; setTimeout(f, 4000); });
+    try{ cx.drawImage(v, 0, 0, 96, 54); propThumbs.set(q.key, cv.toDataURL('image/jpeg', .6)); }catch(e){ propThumbs.set(q.key, ''); }
+    const th = propThumbs.get(q.key);
+    if (th) document.querySelectorAll('#abList .ab-th').forEach(el => { if (el.dataset.key === q.key) el.innerHTML = `<img src="${th}" alt="">`; });
+  }
+  v.removeAttribute('src'); try{ v.load(); }catch(e){}
+  propThumbBusy = false;
+}
+function propAccept(m, list){
+  const cat = $('#abCat').value; if (!state.cats.some(c => c.id === cat)){ flash('Elige la etiqueta de los cortes'); return; }
+  pushUndo(list.length === 1 ? 'aceptar corte propuesto' : 'aceptar cortes propuestos');
+  let n = 0, dup = 0;
+  list.forEach(p => {
+    const ex = sameClip(m.id, cat, p.s, p.e);
+    if (ex){ p.clip = ex.id; dup++; return; }
+    const clip = {id: uid(), matchId: m.id, cat, start: p.s, end: p.e, team: p.team || $('#team').value || 'Propio', result: '', note: 'Propuesto · ' + (p.why || PROP_K[p.k]), zone: null, players: [], drawings: [], tags: {}};
+    state.clips.push(clip); p.clip = clip.id; n++;
+  });
+  save(); renderAll(); propShowBar(true);
+  flash(`${nCortes(n)} creado${n === 1 ? '' : 's'}` + (dup ? ` · ${dup} ya existía${dup === 1 ? '' : 'n'} con esa etiqueta y no se ha${dup === 1 ? '' : 'n'} repetido` : '') + ' · Ctrl+Z para deshacer', 2800);
+}
+$('#abShow').onchange = () => { const m = matchById(curMatch); if (m) propRenderList(m, propPending(m)); };
+$('#abAll').onclick = () => { const m = matchById(curMatch); if (!m) return; const show = $('#abShow').value, l = propPending(m).filter(p => show === 'all' || p.k === show); if (l.length) propAccept(m, l); };
+$('#abNoAll').onclick = async () => {
+  const m = matchById(curMatch); if (!m) return; const show = $('#abShow').value, l = propPending(m).filter(p => show === 'all' || p.k === show); if (!l.length) return;
+  const r = await ask({title: 'Descartar propuestas', text: `Se descartarán ${l.length} propuesta${l.length === 1 ? '' : 's'}. Podrás recuperarlas con «Recuperar descartadas».`, buttons: [{label: 'Cancelar', value: null}, {label: 'Descartar', value: 'yes', kind: 'danger'}]});
+  if (r.value !== 'yes') return; l.forEach(p => p.no = 1); save(); propShowBar(true);
+};
+$('#dmProp').onclick = () => { const id = dmId; if ($('#dlgMatch').open) $('#dlgMatch').close(); if (curMatch !== id){ openMatch(id).then(() => propShowBar(true)); } else propShowBar(true); };
+
 
 $('#trkToMT').onclick = async () => {
   const c = trkClip(); if (!c || !hasTrk(c)){ flash('Este corte no tiene seguimiento propio que pasar'); return; }
@@ -10256,7 +10584,7 @@ setTimeout(cmotIdbLoadAll, 0);
 /* =========================================================
    INICIO
    ========================================================= */
-function renderAll(){ if (mtReady) setTimeout(mtStripAll, 0); renderMatchUI(); renderTags(); renderPlayerPick(); renderZonePick(); renderList(); renderPlaylist(); renderTimeline(); renderStats(); refreshDescBar(); }
+function renderAll(){ if (mtReady) setTimeout(mtStripAll, 0); if (typeof propRefresh === 'function') propRefresh(); renderMatchUI(); renderTags(); renderPlayerPick(); renderZonePick(); renderList(); renderPlaylist(); renderTimeline(); renderStats(); refreshDescBar(); }
 const migrated = loadStore();
 applyBrand();
 renderAll();
