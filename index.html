@@ -9948,6 +9948,11 @@ function prBuild(m, M, C, S, o){
 /* flujo completo: leer → confirmar (ask) → convertir → guardar */
 async function prImport(list){
   const m = matchById(prMid); if (!m){ flash('Elige primero el partido (ficha del partido)'); return; }
+  const onnx = list.find(f => /\.onnx$/i.test(f.name));   // v3.23: aquí van datos ya calculados; un modelo de IA se usa en «Seguir el partido»
+  if (onnx && !list.some(f => /^(match\.json|frames\.(parquet|csv))$/i.test(f.name))){
+    await ask({title: 'Eso es un modelo de IA', text: 'Aquí se importan posiciones ya calculadas por otro programa. Para usar la IA no hay que importar nada: cierra esta ficha, abre «Seguir el partido» y pulsa <b>Detectar jugadores</b>. La app descarga el modelo sola.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+    return;
+  }
   let got;
   try{ got = await prCollect(list); }catch(e){ await ask({title: 'Importar seguimiento', text: `No se pudo abrir lo elegido: ${esc(e.message)}.`, buttons: [{label: 'Entendido', value: null, kind: 'primary'}]}); return; }
   if (!got.meta || !(got.pq || got.csv)){
@@ -10634,7 +10639,7 @@ setTimeout(cmotIdbLoadAll, 0);
      Lo que no se ve queda como hueco; lo ya colocado o corregido a mano nunca se cambia.
    ========================================================= */
 const IA_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
-const IA_MODEL = {name: 'YOLOX-S', urls: ['./modelos/yolox_s.onnx', 'https://raw.githubusercontent.com/CserranoL09/App-videoan-lis-/main/modelos/yolox_s.onnx'], size: 35858002};
+const IA_MODEL = {name: 'YOLOX-S', urls: ['./modelos/yolox_s.onnx', 'https://raw.githubusercontent.com/CserranoL09/App-videoan-lis-/main/modelos/yolox_s.onnx', 'https://raw.githubusercontent.com/CserranoL09/App-videoan-lis-/ia-deteccion-balon-jugadores/modelos/yolox_s.onnx'], size: 35858002};
 const IA_CACHE = 'tacticalab-ia-v1';
 const ia = {ws: [], cpu: false, ready: false, busy: false, prov: '', kind: '', name: '', buf: null, seq: 0, wait: new Map()};
 /* ---------- trabajador: ejecuta el modelo sin bloquear la app ---------- */
@@ -10704,7 +10709,7 @@ function iaWorkerMain(){
 }
 function iaCall(w, msg){ return new Promise((res, rej) => { const id = ++ia.seq; ia.wait.set(id, {res, rej}); w.postMessage(Object.assign({id}, msg)); }); }
 function iaNew(){
-  const url = URL.createObjectURL(new Blob([`(${iaWorkerMain.toString()})()`], {type: 'text/javascript'})), w = new Worker(url, {type: 'module'});
+  const url = URL.createObjectURL(new Blob([`(${iaWorkerMain.toString()})()`], {type: 'text/javascript'})), w = new Worker(url);   // clásico, no de módulo: los de módulo no arrancan si la app se abre desde el disco (file://)
   w.onmessage = e => { URL.revokeObjectURL(url); const p = ia.wait.get(e.data.id); if (!p) return; ia.wait.delete(e.data.id); e.data.err ? p.rej(new Error(e.data.err)) : p.res(e.data.ok); };
   w.onerror = e => { const er = new Error(e.message || 'no se pudo arrancar'); ia.wait.forEach(p => p.rej(er)); ia.wait.clear(); };
   ia.ws.push(w); return w;
@@ -10753,7 +10758,7 @@ async function iaStart(){
     try{ localStorage.setItem('tacticalab:ia', '1'); }catch(e){}
     return true;
   }catch(err){
-    iaStop(); const bad = err.message === 'formato'; if (bad){ ia.buf = null; ia.name = ''; }
+    say(''); iaStop(); const bad = err.message === 'formato'; if (bad){ ia.buf = null; ia.name = ''; }
     await ask({title: 'No se pudo preparar la IA', text: bad ? 'Ese archivo no es un modelo compatible. Sirven los .onnx de YOLOX y de RF-DETR entrenados con las clases COCO (persona y balón).' : esc(err.message.charAt(0).toUpperCase() + err.message.slice(1)) + '. Tu análisis no ha cambiado.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
     return false;
   }
@@ -11018,7 +11023,8 @@ function iaUI(){
 }
 $('#iaFind').onclick = iaFind; $('#iaGo').onclick = iaRun;
 $('#iaFileBtn').onclick = () => $('#iaFile').click();
-$('#iaFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || mt.run || ia.busy) return; ia.busy = true; iaUI(); iaStop(); try{ ia.buf = await f.arrayBuffer(); ia.name = f.name; if (await iaStart()) flash(`Modelo listo: ${f.name} (${ia.prov === 'gpu' ? 'tarjeta gráfica' : 'procesador'})`, 3500); }finally{ ia.busy = false; mtUI(); iaUI(); } };
+async function iaUseFile(f){ if (!f || mt.run || ia.busy) return; ia.busy = true; iaUI(); iaStop(); try{ ia.buf = await f.arrayBuffer(); ia.name = f.name; if (await iaStart()) flash(`Modelo listo: ${f.name} (${ia.prov === 'gpu' ? 'tarjeta gráfica' : 'procesador'})`, 3500); }finally{ ia.busy = false; mtUI(); iaUI(); } }
+$('#iaFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; iaUseFile(f); };
 
 /* =========================================================
    INICIO
