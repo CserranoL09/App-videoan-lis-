@@ -3,7 +3,7 @@
      Sin conexión, o si tarda más de 3 s, se abre la copia guardada.
    · Fuentes de Google, la librería de Excel y el lector de Parquet se guardan al instalar y se sirven desde la copia.
    · Los vídeos nunca pasan por aquí: se abren desde el dispositivo. */
-const APP = 'tacticalab-app-v1', EXT = 'tacticalab-ext-v1';
+const APP = 'tacticalab-app-v1', EXT = 'tacticalab-ext-v1', IA = 'tacticalab-ia-v1';   // IA: modelo de detección (lo guarda la propia app · v3.23)
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap';
 const XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const PARQUET = 'https://cdn.jsdelivr.net/npm/hyparquet@1.35.2/+esm';   // v3.21 · lector de Parquet para «Importar seguimiento»
@@ -32,7 +32,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    const keep = [APP, EXT];
+    const keep = [APP, EXT, IA];
     for (const k of await caches.keys()) if (k.startsWith('tacticalab-') && !keep.includes(k)) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -66,6 +66,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (req.mode === 'navigate' && url.origin === location.origin){ e.respondWith(appFirstNetwork(req)); return; }
+  if (url.pathname.includes('/modelos/')) return;   // 36 MB: la app lo guarda aparte, no se vuelve a pedir en cada visita
   if (EXT_HOSTS.includes(url.hostname)){ e.respondWith(extCacheFirst(req)); return; }
   if (url.origin === location.origin && req.headers.get('range') === null) e.respondWith(localStaleWhileRevalidate(req));
 });

@@ -1190,6 +1190,12 @@ body.mt-on #map2d button{pointer-events:auto}
 .prhelp summary{cursor:pointer;color:var(--fg)}
 .prhelp p{margin:.35rem 0}
 .prhelp code{font-family:'JetBrains Mono',monospace;font-size:.74rem;word-break:break-all;background:var(--bg2);padding:.05rem .25rem;border-radius:4px}
+/* v3.23 · IA */
+.ia-grp{padding:.15rem .4rem;border:1px solid var(--accent-hi);border-radius:8px}
+.ia-grp>b{font-size:.76rem;color:var(--accent-hi)}
+.ia-ball{display:inline-flex;align-items:center;gap:.25rem;font-size:.8rem}
+.mtbar .tk-form #iaEN{width:4.2rem}
+#iaESwap{max-width:15rem}
 /* v3.22 · cortes propuestos */
 .autobar{border-color:var(--line)}
 .ab-btns{display:flex;flex-wrap:wrap;gap:.4rem}
@@ -1414,6 +1420,22 @@ body.mt-on #map2d button{pointer-events:auto}
         <button id="mtRedo" title="Rehacer en el seguimiento (Ctrl+Y)" aria-label="Rehacer en el seguimiento">↷</button>
       </div>
       <div class="grp"><button id="mtClose" title="Terminar (Esc)">✕ Cerrar</button></div>
+      <div class="grp ia-grp" role="group" aria-label="Inteligencia artificial">
+        <b>IA</b>
+        <button id="iaFind" title="Encuentra a los jugadores de esta imagen, los separa por equipos y los coloca">Detectar jugadores</button>
+        <button id="iaGo" class="primary" title="Sigue a los jugadores y el balón desde aquí con el modelo de IA, durante el tiempo elegido en la lista de la izquierda">Seguir con IA</button>
+        <select id="iaMode" aria-label="Precisión de la IA" title="Precisa: ve mejor a los jugadores lejanos y el balón. Rápida: mira la mitad de imágenes y con menos detalle; sirve para jugadores, el balón se pierde más"><option value="fine">Precisa</option><option value="fast">Rápida</option></select>
+        <label class="ia-ball"><input type="checkbox" id="iaBall" checked> Balón</label>
+        <button id="iaEditBtn" title="Cambiar dorsal, equipo o nombre del jugador seleccionado, o intercambiarlo con otro">Editar jugador</button>
+        <button id="iaFileBtn" class="ghost">Otro modelo…</button><input type="file" id="iaFile" accept=".onnx" hidden>
+      </div>
+      <div class="tk-form" id="iaEdit" hidden>
+        <select id="iaETeam" aria-label="Equipo del jugador"><option value="A">Propio</option><option value="B">Rival</option></select>
+        <input id="iaEN" inputmode="numeric" maxlength="3" placeholder="Dorsal" aria-label="Dorsal del jugador">
+        <input id="iaEName" maxlength="24" placeholder="Nombre (opcional)" aria-label="Nombre del jugador">
+        <button id="iaEOk" class="primary">Guardar</button><button id="iaECancel">Cancelar</button>
+        <select id="iaESwap" aria-label="Intercambiar desde este instante con otro jugador"></select>
+      </div>
       <div class="tk-form" id="mtFormBox" hidden>
         <select id="mtFTeam" aria-label="Equipo"><option value="A">Propio</option><option value="B">Rival</option></select>
         <input id="mtFN" inputmode="numeric" maxlength="3" placeholder="Dorsal" aria-label="Dorsal">
@@ -1719,7 +1741,7 @@ body.mt-on #map2d button{pointer-events:auto}
     <p class="hint full" id="dmMinHint">Con el inicio de cada parte, la app calcula el minuto real de juego de cada corte (p. ej. «2.ª parte · min 63»). Con el fin de cada parte, además, avisa de los cortes en el descanso o tras el final.</p>
     <p class="full dmtrk" style="margin:.2rem 0 0"><button type="button" id="dmTrack" title="Seguir a los jugadores y el balón de forma continua, desde el inicio del vídeo">Seguir el partido (jugadores y balón)</button><button type="button" id="dmTrackImp" title="Traer el seguimiento ya calculado por pitch-replay (match.json + frames.parquet o frames.csv, o un .zip con ellos)">Importar seguimiento (pitch-replay)…</button><button type="button" id="dmTrackImpDir" class="ghost" title="Elegir la carpeta del clip de pitch-replay">desde una carpeta</button></p>
     <details class="full prhelp"><summary>¿Qué es «Importar seguimiento»?</summary>
-      <p>Trae posiciones de jugadores y balón <b>ya calculadas fuera de la app</b> por <a href="https://github.com/Sujar-Henry/pitch-replay" target="_blank" rel="noopener">pitch-replay</a> (programa gratuito en Python, licencia MIT) u otro proveedor con su mismo formato de clip: una carpeta con <code>match.json</code> y <code>frames.parquet</code> (o <code>frames.csv</code>), o un .zip con ellos. Táctica Lab no detecta jugadores ni ejecuta modelos de IA: solo lee esos datos y los pasa a «Seguir el partido», así que después funcionan igual el Campo 2D, la posesión, los pases, la red de pases y las estadísticas.</p>
+      <p>Trae posiciones de jugadores y balón <b>ya calculadas fuera de la app</b> por <a href="https://github.com/Sujar-Henry/pitch-replay" target="_blank" rel="noopener">pitch-replay</a> (programa gratuito en Python, licencia MIT) u otro proveedor con su mismo formato de clip: una carpeta con <code>match.json</code> y <code>frames.parquet</code> (o <code>frames.csv</code>), o un .zip con ellos. Es una alternativa a la IA de «Seguir el partido»: la app solo lee esos datos y los pasa allí, así que después funcionan igual el Campo 2D, la posesión, los pases, la red de pases y las estadísticas.</p>
       <p>Para generarlos hay que instalar pitch-replay en tu ordenador (instrucciones en su README, con <code>uv</code>). Para probar sin vídeo: <code>uv run --no-editable pitch-replay demo --offline --no-view -o build/demo</code>. Con datos abiertos: <code>uv run --no-editable pitch-replay import metrica --match-id 1 --start 0 --end 60 -o build/open</code>. Con tu propio vídeo, <code>pitch-replay calibrate</code> y <code>pitch-replay extract</code> usan un detector de IA en tu ordenador: el resultado depende mucho de la calidad y el encuadre (mejor un plano general continuo) y conviene revisarlo.</p>
       <p>El lector de Parquet (hyparquet) se descarga la primera vez que importas. Sin conexión, convierte antes el archivo a CSV: <code>python -c "import pandas as p; p.read_parquet('frames.parquet').to_csv('frames.csv', index=False)"</code></p>
     </details>
@@ -1964,8 +1986,14 @@ const stage = $('#stage');
 /* =========================================================
    VERSIÓN Y NOVEDADES
    ========================================================= */
-const APP_VERSION = '3.22';
+const APP_VERSION = '3.23';
 const CHANGELOG = [
+  {v:'3.23', date:'Diciembre 2026', items:[
+    '<b>Detectar jugadores con IA:</b> en «Seguir el partido», «Detectar jugadores» encuentra a quienes se ven en la imagen, separa los dos equipos por el color de la camiseta y los coloca en el campo. Ya no hace falta marcarlos uno a uno.',
+    '<b>Seguir con IA:</b> sigue a los jugadores y busca el balón en el tramo elegido. Si alguien se tapa y vuelve a aparecer, intenta recuperarlo y lo apunta en «Revisar». El balón se decide por su recorrido completo, no por una sola imagen. Lo que no se ve queda como hueco y lo que hayas corregido a mano no se cambia.',
+    '<b>Editar jugador:</b> cambia dorsal, equipo o nombre de un jugador ya seguido, e «Intercambiar desde aquí» arregla de una vez dos jugadores confundidos en un cruce.',
+    'Todo funciona en tu ordenador: el vídeo no se sube. La primera vez se descargan unos 65 MB (modelo YOLOX, licencia Apache-2.0, y ONNX Runtime, MIT). Necesita el campo calibrado; con tarjeta gráfica y Chrome o Edge va mucho más rápido. La IA no lee dorsales y puede equivocarse: revisa el resultado.'
+  ]},
   {v:'3.22', date:'Diciembre 2026', items:[
     '<b>Cortes propuestos:</b> al abrir un vídeo sin cortes, una barra discreta bajo la línea de tiempo ofrece «Buscar cortes automáticamente». La app mira el vídeo en este ordenador (sin IA y sin subir nada) y propone la jugada de antes de un primer plano o una repetición, y las reanudaciones tras una parada (posible balón parado). Se puede pausar, cancelar y continuar otro día. Nunca empieza sola.',
     'Si el partido tiene seguimiento (propio o importado de pitch-replay), «Proponer cortes del seguimiento» propone un corte por cada pase propio, pérdida o recuperación, <b>sin necesidad de calibrar</b>.',
@@ -9008,7 +9036,7 @@ new MutationObserver(recs => {
    ========================================================= */
 const MT = new Map(), MT_STEP = .2, MT_GAP = -32768, MT_MAXP = 24, mtPend = new WeakMap();
 const mt = {on: false, sel: null, adding: null, drag: null, run: null, undo: [], redo: [], rev: 0, noIdb: false, idbT: {}, evT: 0, view: null, viewKey: '', cov: null, covKey: ''};
-const MT_WHY = {perdido: 'perdido', fuera: 'sale del campo calibrado', plano: 'cambio de plano', cruce: 'cruce: comprobar', balon: 'balón perdido'};
+const MT_WHY = {perdido: 'perdido', fuera: 'sale del campo calibrado', plano: 'cambio de plano', cruce: 'cruce: comprobar', balon: 'balón perdido', vuelve: 'reaparece: comprobar que es él'};
 function sanitizeMT(tk){
   if (!tk || typeof tk !== 'object') return null;
   const ids = new Set();
@@ -9381,9 +9409,10 @@ function mtUI(){
   $('#mtHint').textContent = running ? 'Siguiendo… Puedes pausar con el botón o con Esc. Quien se pierde queda en «Revisar» y los demás continúan.'
     : mt.adding && mt.adding.ball ? 'Pulsa en el vídeo el balón, sobre el césped (Esc cancela).'
     : mt.adding ? 'Pulsa en el vídeo los pies del jugador (Esc cancela).'
-    : !ents.length ? 'Empieza por la alineación: «Colocar plantilla» reparte a los jugadores en una formación y luego arrastras cada marca hasta su jugador; o añádelos uno a uno con «+ Jugador». Después, «Balón».'
+    : !ents.length ? 'Lo más rápido: «Detectar jugadores» los encuentra con IA. También a mano: «Colocar plantilla» reparte a los jugadores en una formación y luego arrastras cada marca hasta su jugador; o añádelos uno a uno con «+ Jugador». Después, «Balón».'
     : sel ? `${mtLabel(sel)}: arrastra su marca o pulsa donde esté ahora. Al corregirlo se borra lo seguido de ${sel.ball ? 'el balón' : 'ese jugador'} desde aquí hasta su siguiente corrección; «Seguir» lo rehace${pend ? ' desde este punto' : ''}.`
     : 'Pulsa una marca para seleccionarla y corregirla. «Seguir» continúa desde este instante o, si aquí no falta nadie, desde el primer punto pendiente.';
+  if (typeof iaUI === 'function') iaUI();
   mtStripAll();
 }
 /* marcas sobre el vídeo */
@@ -9737,8 +9766,7 @@ $('#dmTrack').onclick = () => { if ($('#dlgMatch').open) $('#dlgMatch').close();
      · match.json    → {format_version, fps, n_frames, home, away, pitch_length, pitch_width, segments, home_attacks, video_start_s?}
      · frames.parquet (o frames.csv) → frame, t, track_id, role, x, y, observed, confidence
        (metros, origen en el centro, +x derecha, +y hacia abajo; observed=false = posición arrastrada, NO medida)
-   y se pasa al seguimiento continuo del partido (match.track + MT, v3.18). Táctica Lab no detecta jugadores
-   ni ejecuta modelos de IA.
+   y se pasa al seguimiento continuo del partido (match.track + MT, v3.18).
    frames.parquet se lee con hyparquet 1.35.2 (https://github.com/hyparam/hyparquet · licencia MIT · © Hyperparam),
    que solo se descarga al importar (como SheetJS para el Excel). Sin conexión: frames.csv.
    ========================================================= */
@@ -10314,14 +10342,21 @@ function cmotArr(m, need){
   return a;
 }
 function cmotUsed(a){ let n = a.length/9; while (n > 0 && a[9*(n - 1)] === CMOT_GAP) n--; return n; }
+/* v3.23: la homografía se guarda referida al centro de la imagen (denominador 1 en el centro) y con su propia escala: clase + 100·(k + 1), rango ±2^k.
+   Antes se limitaba a ±3,27 y en encuadres con el horizonte cerca del borde las posiciones salían desplazadas: esos datos antiguos se ignoran (hay que recalcular). */
+function cmotCenter(h, d){ const q = h.slice(); q[2] += d*(h[0] + h[1]); q[5] += d*(h[3] + h[4]); q[8] += d*(h[6] + h[7]); return q; }
+function cmotNorm(h){ const q = cmotCenter(h, .5), z = q[8]; return Math.abs(z) < 1e-9 ? null : q.map(v => v/z); }
 function cmotGet(m, i){
   const D = cmotStore(m), a = D && D.a, o = 9*i; if (!a || i < 0 || o + 8 >= a.length || a[o] === CMOT_GAP) return null;
-  const h = new Array(9); for (let k = 0; k < 8; k++) h[k] = a[o + 1 + k]/1e4; h[8] = 1;
-  return {cls: a[o], h};
+  const h = new Array(9), nw = a[o] >= 100, cls = nw ? a[o] % 100 : a[o];
+  if (!nw){ let cut = false; for (let k = 0; k < 8; k++){ if (Math.abs(a[o + 1 + k]) >= 32700) cut = true; h[k] = a[o + 1 + k]/1e4; } h[8] = 1; return {cls: cut ? 2 : cls, h}; }
+  const R = Math.pow(2, Math.floor(a[o]/100) - 1)/32767; for (let k = 0; k < 8; k++) h[k] = a[o + 1 + k]*R; h[8] = 1;
+  return {cls, h: cmotCenter(h, -.5)};
 }
-function cmotSet(m, i, cls, h8){
-  const a = cmotArr(m, i), o = 9*i; a[o] = cls;
-  for (let k = 0; k < 8; k++) a[o + 1 + k] = Math.round(clamp(h8 ? h8[k] : 0, -3.27, 3.27)*1e4);
+function cmotSet(m, i, cls, h){   // h: homografía completa (9 valores) o null
+  const a = cmotArr(m, i), o = 9*i, q = h && cmotNorm(h); if (!q) cls = Math.max(cls, 2);
+  const mx = q ? Math.max(...q.slice(0, 8).map(Math.abs)) : 0, e = clamp(Math.ceil(Math.log2(Math.max(1, mx))), 0, 12);
+  a[o] = cls + 100*(e + 1); for (let k = 0; k < 8; k++) a[o + 1 + k] = q ? Math.round(clamp(q[k]/Math.pow(2, e), -1, 1)*32767) : 0;
   cmot.rev++;
 }
 function cmotClr(m, i0, i1){ const D = cmotStore(m), a = D && D.a; if (!a) return; for (let i = Math.max(0, i0); i < i1 && 9*i < a.length; i++) a[9*i] = CMOT_GAP; cmot.rev++; }
@@ -10435,7 +10470,7 @@ function cmotSolve(g, SW, SH, hInvAnchor, L, W, type, guess0, signRef){
         const x = Math.round(px + nx*d), y = Math.round(py + ny*d); if (x < 0 || y < 0 || x >= SW || y >= SH) continue;
         const v = g[y*SW + x]; if (Math.abs(d) > R*.6){ bg += v; ng++; } if (v > bestV){ bestV = v; best = d; }
       }
-      if (ng < 2 || bestV < 150 || bestV - bg/ng < 45) continue;   // ni rastro de línea blanca aquí (fuera de plano, tapada o primer plano)
+      if (ng < 2 || bestV < 80 || bestV - bg/ng < 20) continue;   // v3.23: contraste relativo (líneas lejanas o en sombra); los falsos se descartan abajo · ni rastro de línea blanca aquí (fuera de plano, tapada o primer plano)
       rows.push({nx, ny, a: px - cx, b: py - cy, off: best});
     }
     const nIn = rows.length;
@@ -10443,12 +10478,20 @@ function cmotSolve(g, SW, SH, hInvAnchor, L, W, type, guess0, signRef){
     const A = Array.from({length: 4}, () => new Array(4).fill(0)), Bv = new Array(4).fill(0);
     rows.forEach(r => { const row = [r.nx, r.ny, r.nx*r.a + r.ny*r.b, r.ny*r.a - r.nx*r.b]; for (let i = 0; i < 4; i++){ Bv[i] += row[i]*r.off; for (let j = 0; j < 4; j++) A[i][j] += row[i]*row[j]; } });
     for (let i = 0; i < 4; i++) A[i][i] += 1e-3;
-    const sol = solveLin(A, Bv); if (!sol || sol.some(x => !isFinite(x))) return {ok: false, cls: 2, n: nIn};
+    let sol = solveLin(A, Bv); if (!sol || sol.some(x => !isFinite(x))) return {ok: false, cls: 2, n: nIn};
+    /* v3.23: ajuste robusto — se repite dando menos peso a lo que no encaja (jugadores, publicidad, otra línea) */
+    const rowOf = r => [r.nx, r.ny, r.nx*r.a + r.ny*r.b, r.ny*r.a - r.nx*r.b], errOf = r => { const q = rowOf(r); return r.off - q[0]*sol[0] - q[1]*sol[1] - q[2]*sol[2] - q[3]*sol[3]; };
+    for (let z = 0; z < 6; z++){
+      const AA = Array.from({length: 4}, () => new Array(4).fill(0)), BB = new Array(4).fill(0);
+      rows.forEach(r => { const q = rowOf(r), e = errOf(r)/1.5, w = 1/(1 + e*e); for (let i = 0; i < 4; i++){ BB[i] += w*q[i]*r.off; for (let j = 0; j < 4; j++) AA[i][j] += w*q[i]*q[j]; } });
+      for (let i = 0; i < 4; i++) AA[i][i] += 1e-3;
+      const s2 = solveLin(AA, BB); if (!s2 || s2.some(x => !isFinite(x))) break; sol = s2;
+    }
+    const good = rows.filter(r => Math.abs(errOf(r)) < 3), share = good.length/nIn;
     const [dtx, dty, dds, dth] = sol;
     guess = {tx: guess.tx + dtx, ty: guess.ty + dty, s: guess.s*(1 + clamp(dds, -.2, .2)), th: guess.th + clamp(dth, -.08, .08)};
     if (iter === 1){
-      let res = 0; rows.forEach(r => { const row = [r.nx, r.ny, r.nx*r.a + r.ny*r.b, r.ny*r.a - r.nx*r.b]; const pred = row[0]*dtx + row[1]*dty + row[2]*dds + row[3]*dth; res += (r.off - pred)*(r.off - pred); });
-      const rms = Math.sqrt(res/nIn), cls = nIn >= 14 && rms <= 2.2 ? 0 : nIn >= 7 && rms <= 4.5 ? 1 : 2;
+      const nG = good.length, rms = nG ? Math.sqrt(good.reduce((q, r) => q + errOf(r)**2, 0)/nG) : 99, cls = nG >= 14 && share >= .6 && rms <= 1.8 ? 0 : nG >= 7 && share >= .45 ? 1 : 2;
       return {ok: cls < 2, cls, guess, n: nIn, rms};
     }
   }
@@ -10501,7 +10544,7 @@ async function cmotRun(){
           if (!r || !r.ok) continue;
           const hB = cmotComposeH(invB, r.guess, SW, SH); if (!hB) continue;
           guessB = r.guess; const prev = cmotGet(m, i);
-          if (prev && prev.cls < 2){ const w = clamp((i - iA)/Math.max(1, iB - iA), 0, 1), blend = prev.h.slice(0, 8).map((v, k) => v*(1 - w) + hB[k]*w); cmotSet(m, i, Math.min(prev.cls, r.cls), blend); }
+          if (prev && prev.cls < 2){ const w = clamp((i - iA)/Math.max(1, iB - iA), 0, 1), nA = cmotNorm(prev.h), nB = cmotNorm(hB), blend = nA && nB ? cmotCenter(nA.map((v, k) => v*(1 - w) + nB[k]*w), -.5) : hB; cmotSet(m, i, Math.min(prev.cls, r.cls), blend); }
           else { cmotSet(m, i, r.cls, hB); run.done++; }
           if (i % 5 === 0){ cmot.rev++; cmotPaintMain(); }
         }
@@ -10580,6 +10623,402 @@ function cmotTick(){
   const m = matchById(curMatch); if (m && cmotOn(m)){ const s = $('#camStrip'); if (s && !s.hidden) cmotStripDraw(s); }
 }
 setTimeout(cmotIdbLoadAll, 0);
+
+/* =========================================================
+   v3.23 · DETECTAR Y SEGUIR CON IA (jugadores y balón)
+   · Modelo: YOLOX-S (https://github.com/Megvii-BaseDetection/YOLOX · Apache-2.0), en modelos/yolox_s.onnx. También admite un .onnx
+     elegido a mano: YOLOX (salida n×85) o RF-DETR con clases COCO (salidas «dets» y «labels» de 91 columnas).
+   · Motor: ONNX Runtime Web (https://github.com/microsoft/onnxruntime · MIT), en un Worker: tarjeta gráfica (WebGPU) o, si no hay, procesador.
+   · El vídeo no sale del ordenador: solo se descargan el modelo y el motor (una vez; quedan guardados en el navegador).
+   · Las detecciones pasan a metros con la calibración de cada instante y se asignan a los jugadores de «Seguir el partido» (match.track).
+     Lo que no se ve queda como hueco; lo ya colocado o corregido a mano nunca se cambia.
+   ========================================================= */
+const IA_ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+const IA_MODEL = {name: 'YOLOX-S', urls: ['./modelos/yolox_s.onnx', 'https://raw.githubusercontent.com/CserranoL09/App-videoan-lis-/main/modelos/yolox_s.onnx'], size: 35858002};
+const IA_CACHE = 'tacticalab-ia-v1';
+const ia = {ws: [], cpu: false, ready: false, busy: false, prov: '', kind: '', name: '', buf: null, seq: 0, wait: new Map()};
+/* ---------- trabajador: ejecuta el modelo sin bloquear la app ---------- */
+function iaWorkerMain(){
+  let ort, S, kind, gpu = false;
+  const cv = new OffscreenCanvas(8, 8), cx = cv.getContext('2d', {willReadFrequently: true});
+  const PER = 0, BALL = 1;
+  async function init(d){
+    gpu = false;
+    if (!d.cpu && self.navigator && navigator.gpu){ try{ gpu = !!(await navigator.gpu.requestAdapter()); }catch(e){} }
+    const load = async file => { const m = await import(d.base + file); m.env.wasm.wasmPaths = d.base; m.env.logLevel = 'error'; m.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; return m; };
+    const make = async () => {
+      try{ S = await ort.InferenceSession.create(new Uint8Array(d.model), {executionProviders: [gpu ? 'webgpu' : 'wasm'], graphOptimizationLevel: 'all'}); }
+      catch(e){ throw gpu || !/protobuf|INVALID|ERROR_CODE: (2|3|7)\b/i.test(e.message) ? e : new Error('formato'); }
+      const out = S.outputNames;
+      kind = out.includes('dets') && out.includes('labels') ? 'rfdetr' : out.length === 1 ? 'yolox' : '';
+      if (!kind) throw new Error('formato');
+      const n = kind === 'yolox' ? 640 : 512, r = await S.run({[S.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3*n*n), [1, 3, n, n])});
+      const t = r[kind === 'yolox' ? out[0] : 'labels'], c = t.dims[t.dims.length - 1];
+      if (c !== (kind === 'yolox' ? 85 : 91)) throw new Error('formato');
+      if (t.getData) await t.getData();
+    };
+    if (gpu){
+      try{ ort = await load('ort.webgpu.min.mjs'); await make(); }
+      catch(e){ if (e.message === 'formato') throw e; gpu = false; }
+    }
+    if (!gpu){ ort = await load('ort.wasm.min.mjs'); await make(); }
+    return {prov: gpu ? 'gpu' : 'cpu', kind};
+  }
+  /* un recorte del fotograma → detecciones en píxeles del fotograma: [x0, y0, x1, y1, confianza, clase] */
+  async function tile(bmp, T, tp, tb){
+    const [x, y, w, h] = T, n = kind === 'yolox' ? 640 : 512, N = n*n, inp = new Float32Array(3*N), out = [];
+    cv.width = cv.height = n;
+    const r = kind === 'yolox' ? Math.min(n/w, n/h) : 0;
+    if (kind === 'yolox'){ cx.fillStyle = 'rgb(114,114,114)'; cx.fillRect(0, 0, n, n); cx.drawImage(bmp, x, y, w, h, 0, 0, w*r, h*r); }
+    else cx.drawImage(bmp, x, y, w, h, 0, 0, n, n);
+    const px = cx.getImageData(0, 0, n, n).data;
+    if (kind === 'yolox') for (let i = 0; i < N; i++){ inp[i] = px[4*i + 2]; inp[N + i] = px[4*i + 1]; inp[2*N + i] = px[4*i]; }
+    else for (let i = 0; i < N; i++){ inp[i] = (px[4*i]/255 - .485)/.229; inp[N + i] = (px[4*i + 1]/255 - .456)/.224; inp[2*N + i] = (px[4*i + 2]/255 - .406)/.225; }
+    const res = await S.run({[S.inputNames[0]]: new ort.Tensor('float32', inp, [1, 3, n, n])});
+    const get = async k => { const t = res[k]; return t.getData ? await t.getData() : t.data; };
+    if (kind === 'yolox'){
+      const o = await get(S.outputNames[0]); let q = 0;
+      for (const s of [8, 16, 32]) for (let gy = 0; gy < n/s; gy++) for (let gx = 0; gx < n/s; gx++, q += 85){
+        const ob = o[q + 4]; if (ob < Math.min(tp, tb)) continue;
+        const a = ob*o[q + 5], b = ob*o[q + 5 + 32], cls = a >= tp ? PER : b >= tb ? BALL : -1; if (cls < 0) continue;
+        const X = x + (o[q] + gx)*s/r, Y = y + (o[q + 1] + gy)*s/r, bw = Math.exp(o[q + 2])*s/r/2, bh = Math.exp(o[q + 3])*s/r/2;
+        out.push([X - bw, Y - bh, X + bw, Y + bh, cls === PER ? a : b, cls]);
+      }
+    } else {
+      const D = await get('dets'), L = await get('labels'), m = L.length/91, sg = v => 1/(1 + Math.exp(-v));
+      for (let i = 0; i < m; i++){
+        const a = sg(L[91*i + 1]), b = sg(L[91*i + 37]), cls = a >= tp ? PER : b >= tb ? BALL : -1; if (cls < 0) continue;
+        const X = x + D[4*i]*w, Y = y + D[4*i + 1]*h, bw = D[4*i + 2]*w/2, bh = D[4*i + 3]*h/2;
+        out.push([X - bw, Y - bh, X + bw, Y + bh, cls === PER ? a : b, cls]);
+      }
+    }
+    return out;
+  }
+  self.onmessage = async e => {
+    const d = e.data;
+    try{
+      if (d.op === 'init') self.postMessage({id: d.id, ok: await init(d)});
+      else { let out = []; for (const T of d.tiles) out = out.concat(await tile(d.bmp, T, d.tp, d.tb)); d.bmp.close(); self.postMessage({id: d.id, ok: out}); }
+    }catch(err){ self.postMessage({id: d.id, err: String(err && err.message || err)}); }
+  };
+}
+function iaCall(w, msg){ return new Promise((res, rej) => { const id = ++ia.seq; ia.wait.set(id, {res, rej}); w.postMessage(Object.assign({id}, msg)); }); }
+function iaNew(){
+  const url = URL.createObjectURL(new Blob([`(${iaWorkerMain.toString()})()`], {type: 'text/javascript'})), w = new Worker(url, {type: 'module'});
+  w.onmessage = e => { URL.revokeObjectURL(url); const p = ia.wait.get(e.data.id); if (!p) return; ia.wait.delete(e.data.id); e.data.err ? p.rej(new Error(e.data.err)) : p.res(e.data.ok); };
+  w.onerror = e => { const er = new Error(e.message || 'no se pudo arrancar'); ia.wait.forEach(p => p.rej(er)); ia.wait.clear(); };
+  ia.ws.push(w); return w;
+}
+/* reparte los recortes entre los trabajadores (uno con tarjeta gráfica, varios con procesador) */
+async function iaDetect(tiles, tp, tb){
+  const bmp = await createImageBitmap(video), n = Math.min(ia.ws.length, tiles.length) || 1;
+  try{ return (await Promise.all(ia.ws.slice(0, n).map((w, k) => iaCall(w, {op: 'run', bmp, tiles: tiles.filter((_, i) => i % n === k), tp, tb})))).flat(); }
+  finally{ bmp.close(); }
+}
+function iaStop(){ ia.ws.forEach(w => w.terminate()); ia.ws = []; ia.ready = false; ia.wait.forEach(p => p.rej(new Error('detenido'))); ia.wait.clear(); }
+/* el modelo se descarga una vez y se guarda en la caché del navegador */
+async function iaFetchModel(prog){
+  let cache = null; try{ cache = await caches.open(IA_CACHE); }catch(e){}
+  if (cache) for (const u of IA_MODEL.urls){ try{ const hit = await cache.match(u); if (hit){ const b = await hit.arrayBuffer(); if (b.byteLength === IA_MODEL.size) return b; } }catch(e){} }
+  for (const u of IA_MODEL.urls){
+    try{
+      const r = await fetch(u); if (!r.ok || !r.body) continue;
+      const rd = r.body.getReader(), parts = []; let n = 0;
+      for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; prog(n/IA_MODEL.size); }
+      if (n !== IA_MODEL.size) continue;
+      const bl = new Blob(parts); if (cache) try{ await cache.put(u, new Response(bl)); }catch(e){}
+      return await bl.arrayBuffer();
+    }catch(e){}
+  }
+  throw new Error('no se pudo descargar el modelo (¿sin conexión?). Con «Otro modelo…» puedes elegir un archivo .onnx guardado en tu ordenador');
+}
+async function iaStart(){
+  if (ia.ready) return true;
+  let known = false; try{ known = localStorage.getItem('tacticalab:ia') === '1'; }catch(e){}
+  if (!known){
+    const r = await ask({title: 'Detectar con IA', text: 'La app va a buscar a los jugadores y el balón con un modelo de IA que funciona <b>en este ordenador: el vídeo no se sube a ningún sitio</b>.<br>La primera vez se descargan unos 65 MB (modelo YOLOX y motor ONNX Runtime) y quedan guardados. Con tarjeta gráfica y Chrome o Edge va mucho más rápido.<br>La IA se equivoca, sobre todo con el balón y cuando los jugadores se tapan: revisa siempre el resultado.',
+      buttons: [{label: 'Ahora no', value: null}, {label: 'Descargar y empezar', value: 'yes', kind: 'primary'}]});
+    if (r.value !== 'yes') return false;
+  }
+  const say = s => { $('#mtHint').textContent = s; };
+  try{
+    let buf = ia.buf; if (!buf){ say('Preparando el modelo…'); buf = await iaFetchModel(p => say(`Descargando el modelo… ${Math.round(p*100)} %`)); ia.name = IA_MODEL.name; }
+    say('Arrancando la IA… (la primera vez tarda un poco más)');
+    const r = await iaCall(iaNew(), {op: 'init', base: IA_ORT, model: buf, cpu: ia.cpu});
+    if (r.prov === 'cpu'){   // sin tarjeta gráfica: varios trabajadores a la vez, dejando núcleos libres para el resto
+      const extra = clamp(Math.floor((navigator.hardwareConcurrency || 2)/2), 1, 4) - 1;
+      await Promise.all(Array.from({length: extra}, () => { const w = iaNew(); return iaCall(w, {op: 'init', base: IA_ORT, model: buf, cpu: true}).catch(() => { w.terminate(); ia.ws = ia.ws.filter(x => x !== w); }); }));
+    }
+    ia.prov = r.prov; ia.kind = r.kind; ia.ready = true;
+    try{ localStorage.setItem('tacticalab:ia', '1'); }catch(e){}
+    return true;
+  }catch(err){
+    iaStop(); const bad = err.message === 'formato'; if (bad){ ia.buf = null; ia.name = ''; }
+    await ask({title: 'No se pudo preparar la IA', text: bad ? 'Ese archivo no es un modelo compatible. Sirven los .onnx de YOLOX y de RF-DETR entrenados con las clases COCO (persona y balón).' : esc(err.message.charAt(0).toUpperCase() + err.message.slice(1)) + '. Tu análisis no ha cambiado.', buttons: [{label: 'Entendido', value: null, kind: 'primary'}]});
+    return false;
+  }
+}
+/* ---------- geometría ---------- */
+/* vídeo (u, v) → metros «propio ataca hacia la derecha», sin recortar a las líneas; null = por encima del horizonte o sin calibración */
+function iaField(m, t){
+  const C = cmotOn(m) ? cmotCalibAt(m, t) : calibAt(m, t); if (!C) return null;
+  const inv = homInv(C.h); if (!inv) return null;
+  const c = homApply(inv, .5, .5), s0 = c && homApply(C.h, c[0], c[1]); if (!s0) return null;
+  const sg = Math.sign(s0[2]), flip = (C.dir !== 'L') !== (partAt(m, t) === 1);
+  const f = (u, v) => { const r = homApply(C.h, u, v); if (!r || Math.sign(r[2]) !== sg) return null; let x = r[0]*C.L, y = r[1]*C.W; if (flip){ x = C.L - x; y = C.W - y; } return {x, y}; };
+  f.L = C.L; f.W = C.W; return f;
+}
+const iaIn = (p, F, mg) => p.x >= -mg && p.x <= F.L + mg && p.y >= -mg && p.y <= F.W + mg;
+/* solo se analiza la parte de la imagen donde hay campo, en recortes que se solapan (así se ven los jugadores lejanos y el balón) */
+function iaTiles(F, W, H, fine){
+  const nx = 48, ny = 27, ok = []; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++){ const p = F(i/nx, j/ny); if (!p || !iaIn(p, F, 1)) continue; const X = i/nx*W, Y = j/ny*H; ok.push([X, Y]); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  if (!ok.length) return [];
+  x0 = Math.max(0, x0 - W*.02); x1 = Math.min(W, x1 + W*.02); y0 = Math.max(0, y0 - H*.07); y1 = Math.min(H, y1 + H*.03);
+  const ov = .14, side = (fine ? .37 : .56)*W, cnt = len => Math.max(1, Math.ceil((len/side - ov)/(1 - ov) - .05)), a = cnt(x1 - x0), b = cnt(y1 - y0);
+  const tw = (x1 - x0)/(a - (a - 1)*ov), th = (y1 - y0)/(b - (b - 1)*ov), out = [];
+  for (let j = 0; j < b; j++) for (let i = 0; i < a; i++){ const T = [x0 + i*tw*(1 - ov), y0 + j*th*(1 - ov), tw, th]; if (ok.some(q => q[0] >= T[0] && q[0] <= T[0] + tw && q[1] >= T[1] && q[1] <= T[1] + th)) out.push(T); }
+  return out;
+}
+function iaNms(D){   // quita repetidos (también los cortados por el borde de un recorte)
+  D.sort((a, b) => b[4] - a[4]); const keep = [];
+  D.forEach(a => { const Sa = (a[2] - a[0])*(a[3] - a[1]);
+    if (!keep.some(b => { if (a[5] !== b[5]) return false; const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return false; const Sb = (b[2] - b[0])*(b[3] - b[1]); return w*h/(Sa + Sb - w*h) > .45 || w*h/Math.min(Sa, Sb) > .75; })) keep.push(a); });
+  return keep;
+}
+const iaLab = (r, g, b) => { const f = v => { v /= 255; return v > .04045 ? Math.pow((v + .055)/1.055, 2.4) : v/12.92; }, q = v => v > .008856 ? Math.cbrt(v) : 7.787*v + 16/116; r = f(r); g = f(g); b = f(b);
+  const X = q((.4124*r + .3576*g + .1805*b)/.9505), Y = q(.2126*r + .7152*g + .0722*b), Z = q((.0193*r + .1192*g + .9505*b)/1.089); return [116*Y - 16, 500*(X - Y), 200*(Y - Z)]; };
+const iaDc = (a, b) => a && b ? Math.hypot((a[0] - b[0])*.6, a[1] - b[1], a[2] - b[2]) : 0;   // la luminosidad pesa menos (sombras)
+const iaHex = c => { const y = (c[0] + 16)/116, x = y + c[1]/500, z = y - c[2]/200, g = v => v**3 > .008856 ? v**3 : (v - 16/116)/7.787, X = g(x)*.9505, Y = g(y), Z = g(z)*1.089;
+  return '#' + [3.2406*X - 1.5372*Y - .4986*Z, -.9689*X + 1.8758*Y + .0415*Z, .0557*X - .204*Y + 1.057*Z].map(v => { v = clamp(v, 0, 1); v = v > .0031308 ? 1.055*Math.pow(v, 1/2.4) - .055 : 12.92*v; return Math.round(v*255).toString(16).padStart(2, '0'); }).join(''); };
+const iaCan = document.createElement('canvas'), iaCtx = iaCan.getContext('2d', {willReadFrequently: true});
+/* analiza el fotograma actual → {ps: [{x, y, c, s, box}], bs: [{x, y, s, u, v}], px} */
+async function iaFrame(m, t, fine, near){
+  const VW = video.videoWidth, VH = video.videoHeight, k = Math.min(1, 1920/VW), W = Math.round(VW*k), H = Math.round(VH*k);
+  if (iaCan.width !== W || iaCan.height !== H){ iaCan.width = W; iaCan.height = H; }
+  iaCtx.drawImage(video, 0, 0, W, H); const img = iaCtx.getImageData(0, 0, W, H).data;
+  const F = iaField(m, t); if (!F) return {ps: [], bs: [], img, W, H, F: null};
+  const tiles = iaTiles(F, VW, VH, fine);
+  if (near){ const s = VW*(fine ? .17 : .22), nx = clamp(near[0]*VW - s/2, 0, VW - s), ny = clamp(near[1]*VH - s/2, 0, VH - s); tiles.push([nx, ny, s, Math.min(s, VH)]); }   // ampliación alrededor del último sitio del balón
+  const D = iaNms(await iaDetect(tiles, .3, .1));
+  const at = (x, y) => { const o = 4*(clamp(Math.round(y), 0, H - 1)*W + clamp(Math.round(x), 0, W - 1)); return [img[o], img[o + 1], img[o + 2]]; };
+  /* color del césped: mediana de una rejilla dentro del campo */
+  const gr = []; for (let j = 2; j < 26; j++) for (let i = 1; i < 47; i++){ const p = F(i/48, j/27); if (p && iaIn(p, F, -1)) gr.push(iaLab(...at(i/48*W, j/27*H))); }
+  const med = q => { const a = gr.map(c => c[q]).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; }, G = [med(0), med(1), med(2)];
+  const ps = [], bs = [];
+  D.filter(d => d[5] === 0).forEach(d => {
+    const p = F((d[0] + d[2])/2/VW, d[3]/VH); if (!p || !iaIn(p, F, .8)) return;
+    const w = (d[2] - d[0])*k, h = (d[3] - d[1])*k; if (h < 9 || w > h*1.6) return;
+    /* color de la camiseta: torso, sin píxeles de césped (salvo que casi todo lo sea: camiseta verde) */
+    const all = [], no = []; for (let a = 0; a < 7; a++) for (let b = 0; b < 8; b++){ const c = iaLab(...at(d[0]*k + w*(.3 + .4*a/6), d[1]*k + h*(.2 + .28*b/7))); all.push(c); if (iaDc(c, G) > 14) no.push(c); }
+    const use = no.length >= 12 ? no : all, mid = q => { const a = use.map(c => c[q]).sort((x, y) => x - y); return a[a.length >> 1]; };
+    ps.push({x: p.x, y: p.y, c: [mid(0), mid(1), mid(2)], s: d[4], box: d});
+  });
+  D.filter(d => d[5] === 1).forEach(d => {
+    const cu = (d[0] + d[2])/2, cv = (d[1] + d[3])/2, p = F(cu/VW, d[3]/VH); if (!p || !iaIn(p, F, .5)) return;
+    const mx = F(Math.min(1, cu/VW + .01), d[3]/VH), mpx = mx ? VW*.01/Math.max(.02, Math.hypot(mx.x - p.x, mx.y - p.y)) : 0;   // píxeles por metro en ese punto
+    if (mpx && (d[2] - d[0]) > Math.max(9, mpx*.9)) return;   // demasiado grande para ser un balón
+    if (D.some(q => q[5] === 0 && cu > q[0] && cu < q[2] && cv > q[1] && cv < q[1] + (q[3] - q[1])*.6)) return;   // cabeza, brazo o dorsal de un jugador
+    bs.push({x: p.x, y: p.y, s: d[4], u: cu/VW, v: cv/VH});
+  });
+  return {ps, bs: bs.sort((a, b) => b.s - a.s).slice(0, 6), img, W, H, F};
+}
+/* asignación óptima (húngaro) · cost[i][j], Infinity = imposible · devuelve j por fila o −1 */
+function iaAssign(cost, n, k){
+  const BIG = 1e4, N = Math.max(n, k), C = (i, j) => i < n && j < k && isFinite(cost[i][j]) ? cost[i][j] : BIG;
+  const u = new Float64Array(N + 1), v = new Float64Array(N + 1), p = new Int32Array(N + 1), way = new Int32Array(N + 1);
+  for (let i = 1; i <= N; i++){
+    p[0] = i; let j0 = 0; const mn = new Float64Array(N + 1).fill(Infinity), us = new Uint8Array(N + 1);
+    do { us[j0] = 1; const i0 = p[j0]; let dl = Infinity, j1 = 0;
+      for (let j = 1; j <= N; j++) if (!us[j]){ const c = C(i0 - 1, j - 1) - u[i0] - v[j]; if (c < mn[j]){ mn[j] = c; way[j] = j0; } if (mn[j] < dl){ dl = mn[j]; j1 = j; } }
+      for (let j = 0; j <= N; j++) if (us[j]){ u[p[j]] += dl; v[j] -= dl; } else mn[j] -= dl;
+      j0 = j1; } while (p[j0]);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const out = new Array(n).fill(-1); for (let j = 1; j <= k; j++) if (p[j] && p[j] <= n && isFinite(cost[p[j] - 1][j - 1])) out[p[j] - 1] = j - 1;
+  return out;
+}
+/* ---------- 1 · colocar automáticamente a quien se ve en este instante ---------- */
+function iaTeams(ps){   // dos camisetas principales; árbitros y porteros quedan fuera
+  if (ps.length < 4) return null; let best = null;
+  for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++){
+    if (iaDc(ps[a].c, ps[b].c) < 12) continue;
+    let K = [ps[a].c, ps[b].c], g, tot;
+    for (let it = 0; it < 6; it++){
+      g = [[], []]; tot = 0; ps.forEach(p => { const d0 = iaDc(p.c, K[0]), d1 = iaDc(p.c, K[1]), q = d1 < d0 ? 1 : 0, d = Math.min(d0, d1); tot += Math.min(d, 22); if (d < 22) g[q].push(p); });
+      if (!g[0].length || !g[1].length) break;
+      K = g.map(l => [0, 1, 2].map(q => { const s = l.map(p => p.c[q]).sort((x, y) => x - y); return s[s.length >> 1]; }));
+    }
+    if (g[0].length < 2 || g[1].length < 2) continue;
+    if (!best || tot < best.tot) best = {tot, K, n: g.map(l => l.length)};
+  }
+  return best;
+}
+const iaFree = (tk, team) => { const base = team === 'B' ? 200 : 100; for (let k = 1; k < 99; k++) if (!tk.players.some(p => p.team === team && p.n === String(base + k))) return String(base + k); return '999'; };
+async function iaFind(){
+  const m = matchById(curMatch); if (!m || mt.run || ia.busy) return 0;
+  ia.busy = true; let added = 0;
+  try{
+    video.pause(); mt.adding = null; $('#mtFormBox').hidden = true; iaUI();
+    if (!(await iaStart())){ mtUI(); return 0; }
+    const t = mtI(video.currentTime)*MT_STEP; await calSeek(t); $('#mtHint').textContent = 'Buscando jugadores en esta imagen…';
+    const R = await iaFrame(m, t, true); mtUI();
+    if (!R.F){ flash('Este instante no tiene calibración del campo: calíbralo o elige otro', 4000); return 0; }
+    const ins = R.ps.filter(p => iaIn(p, R.F, .1)), tk0 = m.track, act = tk0 ? tk0.players.filter(p => mtActive(p, t)).map(p => ({p, q: mtAt(m, p.id, t)})).filter(o => o.q) : [];
+    const cost = act.map(o => ins.map(d => { const z = Math.hypot(d.x - o.q.x, d.y - o.q.y); return z < 2.5 ? z : Infinity; })), as = iaAssign(cost, act.length, ins.length), used = new Set(as.filter(j => j >= 0));
+    const fresh = ins.filter((d, j) => !used.has(j)); if (!fresh.length){ flash(ins.length ? 'Todos los que se ven ya están colocados' : 'No se ha encontrado a nadie en el campo en esta imagen', 3500); return 0; }
+    /* equipos: por el color de quienes ya están colocados o, si no, separando las dos camisetas y preguntando cuál es la propia */
+    const mean = l => l.length ? [0, 1, 2].map(q => { const s = l.map(c => c[q]).sort((a, b) => a - b); return s[s.length >> 1]; }) : null;
+    let KA = mean(act.map((o, i) => as[i] >= 0 && o.p.team === 'A' ? ins[as[i]].c : null).filter(Boolean)), KB = mean(act.map((o, i) => as[i] >= 0 && o.p.team === 'B' ? ins[as[i]].c : null).filter(Boolean));
+    if (!KA || !KB){
+      const T = iaTeams(ins); if (!T){ flash('No se distinguen dos camisetas en esta imagen: prueba en otro instante con más jugadores a la vista', 4500); return 0; }
+      const sw = c => `<span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;border:1px solid #888;vertical-align:-.2em;background:${iaHex(c)}"></span>`;
+      const r = await ask({title: 'Jugadores encontrados', text: `Hay ${ins.length} personas en el campo. Camisetas: <b>1</b> ${sw(T.K[0])} (${T.n[0]}) y <b>2</b> ${sw(T.K[1])} (${T.n[1]}). El resto (árbitros, porteros o dudosos) solo se añade si es un portero claro.<br>Se numeran 101, 102… (propio) y 201, 202… (rival) porque la IA no lee dorsales: cámbialos con «Editar jugador».`,
+        select: {label: 'Mi equipo es la camiseta', options: [{value: '0', label: '1'}, {value: '1', label: '2'}]}, buttons: [{label: 'Cancelar', value: null}, {label: 'Colocar', value: 'yes', kind: 'primary'}]});
+      if (r.value !== 'yes') return 0;
+      KA = T.K[+r.selected]; KB = T.K[1 - r.selected];
+    }
+    const add = [];
+    fresh.forEach(d => { const a = iaDc(d.c, KA), b = iaDc(d.c, KB); let team = Math.min(a, b) < 22 ? (a < b ? 'A' : 'B') : null;
+      if (!team && Math.abs(d.y - R.F.W/2) < R.F.W*.3){ if (d.x < R.F.L*.12) team = 'A'; else if (d.x > R.F.L*.88) team = 'B'; }   // portero: el propio defiende la izquierda
+      if (team) add.push({d, team}); });
+    const tk = mtTrack(m, true), room = MT_MAXP - tk.players.length, use = add.sort((a, b) => b.d.s - a.d.s).slice(0, Math.max(0, room));
+    if (!use.length){ if (!tk.players.length && !tk.ball) delete m.track; flash(add.length ? `Máximo ${MT_MAXP} jugadores` : 'Los que faltan no visten como ninguno de los dos equipos: añádelos con «+ Jugador»', 4000); return 0; }
+    use.forEach(o => { o.p = {id: uid(), team: o.team, n: ''}; });
+    mtPush(m, 'detectar jugadores', use.map(o => o.p.id));
+    use.forEach(o => { o.p.n = iaFree(tk, o.team); if (t > 1) o.p.in = +t.toFixed(1); tk.players.push(o.p); mtPlaceAt(m, o.p, {x: clamp(o.d.x, 0, R.F.L), y: clamp(o.d.y, 0, R.F.W)}, t, true); });
+    added = use.length; mt.sel = null; mtChanged(m); save(); mtUI(); mtPaint(); renderMap2d(true);
+    flash(`${added} jugador${added === 1 ? '' : 'es'} colocado${added === 1 ? '' : 's'}: revisa los equipos y pulsa «Seguir con IA»`, 4500);
+  }catch(err){ mtUI(); flash('La detección ha fallado: ' + (err && err.message || err), 5000); }
+  finally{ ia.busy = false; iaUI(); }
+  return added;
+}
+/* ---------- 2 · balón: de todas las posibles posiciones se elige el recorrido más creíble ---------- */
+function iaBallPath(cands, i0, i1, F, fixed){
+  const GAP = 6, START = 1, n = i1 - i0 + 1, g = CAL_GEO[F.type] || CAL_GEO.f11, L = F.L, W = F.W;
+  const spots = [[L/2, W/2], [g.spot, W/2], [L - g.spot, W/2]]; if (g.spot2) spots.push([g.spot2, W/2], [L - g.spot2, W/2]);
+  const N = []; for (let k = 0; k < n; k++){ const f = fixed(i0 + k); N.push(f ? [{x: f.x, y: f.y, s: 2, fix: 1}] : (cands[i0 + k] || []).map(c => ({x: c.x, y: c.y, s: c.s}))); }
+  /* algo quieto casi todo el rato (una marca, un objeto en el césped) no es el balón */
+  N.forEach((l, k) => l.forEach(c => { if (c.fix) return; let a = 0, b = 0; for (let q = Math.max(0, k - 40); q < Math.min(n, k + 41); q++){ if (!N[q].length) continue; b++; if (N[q].some(o => !o.fix && Math.hypot(o.x - c.x, o.y - c.y) < .45)) a++; } if (b >= 40 && a/b > .7) c.off = 1;
+    if (spots.some(s => Math.hypot(s[0] - c.x, s[1] - c.y) < .6)) c.s -= .2; }));
+  let bestI = null; const upTo = new Array(n).fill(null);   // mejor final de recorrido hasta cada muestra
+  for (let k = 0; k < n; k++){
+    N[k].forEach(c => { if (c.off) return; const gain = c.s + .1, R = k > GAP ? upTo[k - GAP - 1] : null; let v = (R ? Math.max(0, R.v) : 0) - START, from = R && R.v > 0 ? R : null;
+      for (let q = Math.max(0, k - GAP); q < k; q++) N[q].forEach(o => { if (o.off || o.v == null) return; const dt = (k - q)*MT_STEP, d = Math.max(0, Math.hypot(c.x - o.x, c.y - o.y) - .4), sp = d/dt; if (sp > 32) return; const s = o.v - sp*.012 - (k - q - 1)*.12; if (s > v){ v = s; from = o; } });
+      c.v = v + gain; c.from = from; c.k = k; if (!bestI || c.v > bestI.v) bestI = c; });
+    upTo[k] = bestI;
+  }
+  const out = []; for (let c = bestI && bestI.v > 0 ? bestI : null; c; c = c.from) if (!c.fix) out.push({i: i0 + c.k, x: c.x, y: c.y});
+  out.sort((a, b) => a.i - b.i); const mid = [];   // un solo instante sin ver entre dos vistos: punto medio
+  out.forEach((q, k) => { const z = out[k + 1]; if (z && z.i - q.i === 2 && !fixed(q.i + 1)) mid.push({i: q.i + 1, x: (q.x + z.x)/2, y: (q.y + z.y)/2}); });
+  return out.concat(mid);
+}
+/* ---------- 3 · seguir a todos ---------- */
+async function iaRun(){
+  const m = matchById(curMatch); if (!m || mt.run || ia.busy) return;
+  const t0 = video.currentTime, start = mtI(t0), wantBall = $('#iaBall').checked, fine = $('#iaMode').value === 'fine', st = fine ? 1 : 2;   // «Rápida» mira 2,5 imágenes por segundo en vez de 5
+  if (!m.track || !m.track.players.some(p => mtActive(p, t0) && mtGet(m, p.id, start))){ if (!(await iaFind())) return; }
+  ia.busy = true; iaUI(); const ok = await iaStart(); ia.busy = false; if (!ok){ mtUI(); iaUI(); return; }
+  const tk = m.track, dur = video.duration || 0, D = +$('#mtDur').value || 0, iEnd = Math.floor((dur - .25)/MT_STEP), iLim = Math.min(iEnd, D ? start + Math.round(D/MT_STEP) : iEnd);
+  if (iLim <= start){ flash('Ya estás al final del vídeo'); mtUI(); iaUI(); return; }
+  const run = mt.run = {cancel: false, ia: true}; $('#mtFormBox').hidden = true; mt.adding = null;
+  mtPush(m, 'seguir con IA', mtEnts(m).map(e => e.id).concat(tk.ball ? [] : ['ball']), start, iLim + 2); mtUI(); iaUI();
+  const S = new Map(), cands = {}, wall = performance.now(), note = (t, id, why) => { tk.rev.push({t: +t.toFixed(1), id, why}); if (tk.rev.length > 400) tk.rev.shift(); };
+  let i = start, prev = null, stop = '', noCal = 0, lastSave = wall, seen = 0, want = 0, near = null, kc = {A: null, B: null};
+  const ballWrite = iTo => { if (!wantBall) return 0; const own = new Set(run.ball || []); (run.ball || []).forEach(q => mtClr(m, 'ball', q, q + 1));   // se recalcula entero: lo que viene después ayuda a decidir lo anterior
+    const P = iaBallPath(cands, start, iTo, fieldOf(m), q => own.has(q) ? null : mtGet(m, 'ball', q)); if (P.length >= 4){ tk.ball = 1; P.forEach(p => mtSet(m, 'ball', p.i, clamp(p.x, 0, fieldOf(m).L), clamp(p.y, 0, fieldOf(m).W))); run.ball = P.map(p => p.i); } else run.ball = []; return run.ball.length; };
+  try{
+    for (; i <= iLim && !run.cancel; i += st){
+      const t = i*MT_STEP; await calSeek(t); const R = await iaFrame(m, t, fine, wantBall ? near : null);
+      if (run.cancel) break;
+      /* cambio de plano */
+      const g = []; for (let q = 0; q < R.img.length; q += 4*211) g.push(R.img[q]*.3 + R.img[q + 1]*.59 + R.img[q + 2]*.11);
+      if (prev){ let df = 0; for (let q = 0; q < g.length; q++) df += Math.abs(g[q] - prev[q]); if (df/g.length > 34){ note(t, '*', 'plano'); stop = `Cambio de plano en ${fmtShort(t)}: comprueba la calibración y vuelve a pulsar «Seguir con IA»`; break; } }
+      prev = g;
+      if (!R.F){ if (++noCal >= 10){ note(t - 2, '*', 'fuera'); stop = `Sin calibración desde ${fmtShort(t - 2)}: añade un ancla ahí en «Calibrar el campo»`; break; } continue; }
+      noCal = 0;
+      /* a quién se busca: activos con posición ahora o vistos hace menos de 8 s */
+      const E = [];
+      tk.players.forEach(p => { if (!mtActive(p, t)) return; let s = S.get(p.id); const here = mtGet(m, p.id, i);
+        if (here){ if (!s){ s = {p, x: here.x, y: here.y, vx: 0, vy: 0, c: null, li: i}; S.set(p.id, s); } E.push({s, fx: here}); return; }
+        if (!s){ const L = mtLast(m, p.id, i, 40); if (!L) return; s = {p, x: L.p.x, y: L.p.y, vx: 0, vy: 0, c: null, li: L.i}; S.set(p.id, s); }
+        if (i - s.li <= 40) E.push({s}); });
+      const PS = R.ps, cost = E.map(({s, fx}) => { const gap = (i - s.li)*MT_STEP, h = Math.min(gap, .6), px = fx ? fx.x : s.x + s.vx*h, py = fx ? fx.y : s.y + s.vy*h, gate = fx ? 1.8 : Math.min(9, 1.3 + 4*gap);
+        const own = kc[s.p.team], riv = kc[s.p.team === 'A' ? 'B' : 'A'];
+        return PS.map(d => { const z = Math.hypot(d.x - px, d.y - py); if (z > gate) return Infinity; const dc = s.c ? iaDc(d.c, s.c) : own ? iaDc(d.c, own) : 0;
+          if (!fx && gap > .5 && dc > 26) return Infinity;
+          const wrong = own && riv && s.c && iaDc(s.c, own) < 22 && iaDc(d.c, riv) + 8 < iaDc(d.c, own) ? 1.2 : 0;   // va vestido como el otro equipo
+          return z + Math.min(dc, 45)*.035 + wrong - (d.s - .3)*.3; }); });
+      const as = iaAssign(cost, E.length, PS.length), taken = new Set(as.filter(j => j >= 0));
+      E.forEach(({s, fx}, k) => { const j = as[k], d = j >= 0 ? PS[j] : null, gap = i - s.li; want++;
+        if (fx){ if (gap > 0){ s.vx = clamp((fx.x - s.x)/(gap*MT_STEP), -9, 9); s.vy = clamp((fx.y - s.y)/(gap*MT_STEP), -9, 9); } s.x = fx.x; s.y = fx.y; s.li = i; s.lost = 0; seen++; if (d) s.c = s.c ? s.c.map((v, q) => v*.9 + d.c[q]*.1) : d.c; return; }
+        /* vuelve tras un rato perdido: solo si no hay otro candidato igual de bueno */
+        const alt = d && gap > 5 && PS.some((o, q) => q !== j && !taken.has(q) && isFinite(cost[k][q]) && cost[k][q] < cost[k][j] + 1.2);
+        if (!d || alt){ if (gap === 4 && !s.lost){ s.lost = 1; note((s.li + 1)*MT_STEP, s.p.id, 'perdido'); } return; }
+        if (gap > 5) note(t, s.p.id, 'vuelve');
+        const h = gap*MT_STEP, px = s.x + s.vx*Math.min(h, .6), py = s.y + s.vy*Math.min(h, .6), a = gap > 2*st ? 1 : .65, nx = px + (d.x - px)*a, ny = py + (d.y - py)*a;
+        s.vx = clamp(s.vx*.55 + (nx - s.x)/h*.45, -9, 9); s.vy = clamp(s.vy*.55 + (ny - s.y)/h*.45, -9, 9);
+        if (gap > 2*st) s.vx = s.vy = 0;
+        if (st === 2 && gap === 2 && !mtGet(m, s.p.id, i - 1)) mtSet(m, s.p.id, i - 1, clamp((s.x + nx)/2, 0, R.F.L), clamp((s.y + ny)/2, 0, R.F.W));   // «Rápida»: punto medio entre dos imágenes vistas
+        s.x = nx; s.y = ny; s.li = i; s.lost = 0; seen++; s.c = s.c ? s.c.map((v, q) => v*.92 + d.c[q]*.08) : d.c;
+        mtSet(m, s.p.id, i, clamp(nx, 0, R.F.L), clamp(ny, 0, R.F.W)); });
+      const liv = E.map(o => o.s).filter(s => s.li === i);
+      if (i % 5 === 0) ['A', 'B'].forEach(q => { const l = liv.filter(s => s.p.team === q && s.c).map(s => s.c); if (l.length >= 3) kc[q] = [0, 1, 2].map(z => { const a = l.map(c => c[z]).sort((x, y) => x - y); return a[a.length >> 1]; }); });
+      for (let a = 0; a < liv.length; a++) for (let b = a + 1; b < liv.length; b++){ const A = liv[a], B = liv[b]; if (A.p.team === B.p.team && Math.hypot(A.x - B.x, A.y - B.y) < .8 && !(A.ci > i - 25 && A.cw === B.p.id)){ A.ci = i; A.cw = B.p.id; note(t, A.p.id, 'cruce'); } }
+      if (wantBall){ cands[i] = R.bs; const b = R.bs[0]; if (b && b.s > .3) near = [b.u, b.v], near.i = i; else if (near && i - near.i > 5) near = null; }
+      const el = (performance.now() - wall)/1000, vd = (i - start + st)*MT_STEP, left = el/vd*(iLim - i)*MT_STEP;
+      $('#mtHint').textContent = `IA (${ia.prov === 'gpu' ? 'tarjeta gráfica' : 'procesador'}) · ${fmtShort(t)} de ${fmtShort(iLim*MT_STEP)} · ${liv.length} de ${E.length} jugadores a la vista · quedan unos ${left < 90 ? Math.max(1, Math.round(left)) + ' s' : Math.round(left/60) + ' min'} (Esc para pausar)`;
+      mt.rev++; mt.viewKey = ''; mtPaint(); if (map2d) trkMapTick(true);
+      if (performance.now() - lastSave > 8000){ lastSave = performance.now(); ballWrite(i); mtIdbPut(m.id); save(); mtStripAll(); }
+    }
+  }catch(err){ stop = 'El seguimiento con IA se ha detenido: ' + (err && err.message || err); if (ia.prov === 'gpu'){ ia.cpu = true; stop += '. La próxima vez se usará el procesador'; } iaStop(); }
+  const last = Math.min(i, iLim); let nb = 0; try{ nb = ballWrite(last); }catch(e){}
+  const cancelled = run.cancel; mt.run = null; mtEvents(m); mtChanged(m, true); save(); mtIdbPut(m.id); mtUI(); mtPaint(); renderMap2d(true); iaUI();
+  const nI = Math.max(1, last - start + 1), sum = `jugadores vistos ${want ? Math.round(seen/want*100) : 0} %${wantBall ? ` · balón ${Math.min(100, Math.round(nb/nI*100))} %` : ''}`;
+  ia.last = {seen, want, nb, nI, secs: (performance.now() - wall)/1000};
+  flash(stop ? `${stop} · ${sum}` : `${cancelled ? 'Pausado' : 'Hecho'} · ${sum} · mira «Revisar»`, 7000);
+}
+/* ---------- editar a un jugador: dorsal, equipo, nombre e intercambio tras un cruce ---------- */
+function iaEditOpen(){
+  const m = matchById(curMatch), p = m && m.track && m.track.players.find(x => x.id === mt.sel); if (!p || mt.run) return;
+  $('#mtFormBox').hidden = true; mt.adding = null; $('#iaEdit').hidden = false;
+  $('#iaETeam').value = p.team; $('#iaEN').value = p.n; $('#iaEName').value = p.name || '';
+  $('#iaESwap').innerHTML = '<option value="">Intercambiar desde aquí con…</option>' + m.track.players.filter(x => x !== p).map(x => `<option value="${esc(x.id)}">${esc(mtLabel(x))}</option>`).join('');
+  $('#iaEN').focus({preventScroll: true}); $('#iaEN').select();
+}
+$('#iaEditBtn').onclick = () => { if ($('#iaEdit').hidden) iaEditOpen(); else $('#iaEdit').hidden = true; };
+$('#iaECancel').onclick = () => { $('#iaEdit').hidden = true; };
+$('#iaEOk').onclick = () => {
+  const m = matchById(curMatch), tk = m && m.track, p = tk && tk.players.find(x => x.id === mt.sel); if (!p || mt.run) return;
+  const team = $('#iaETeam').value === 'B' ? 'B' : 'A', n = dorsal($('#iaEN').value), ros = team === 'A' && players.find(x => x.n === n), nm = cleanStr($('#iaEName').value, 24).trim() || (ros ? ros.name.split(' ')[0] : '');
+  if (!n){ flash('Escribe un dorsal'); return; }
+  const over = x => (x.in == null ? 0 : x.in) < (p.out == null ? 1e9 : p.out) && (p.in == null ? 0 : p.in) < (x.out == null ? 1e9 : x.out);
+  if (tk.players.some(x => x !== p && x.team === team && x.n === n && over(x))){ flash('Ese dorsal ya está seguido en ese equipo', 3000); return; }
+  mtPush(m, 'editar jugador', []); const ot = p.team, on = p.n;
+  (tk.ev || []).forEach(e => { if (!e.manual) return; const tt = e.type === 'loss' ? (e.team === 'B' ? 'A' : 'B') : e.team, a = e.team === ot && e.from === on, b = tt === ot && e.to === on; if (!a && !b) return;
+    const ft = a ? team : e.team, gt = b ? team : tt; if (a) e.from = n; if (b) e.to = n; e.team = ft; e.type = ft === gt ? 'pass' : 'loss'; });
+  p.team = team; p.n = n; if (nm) p.name = nm; else delete p.name;
+  $('#iaEdit').hidden = true; mtChanged(m); save(); mtUI(); mtPaint(); renderMap2d(true); flash(`Guardado: ${mtLabel(p)}`);
+};
+$('#iaESwap').onchange = e => {
+  const m = matchById(curMatch), tk = m && m.track, id = e.target.value, p = tk && tk.players.find(x => x.id === mt.sel), q = tk && tk.players.find(x => x.id === id); if (!p || !q || mt.run) return;
+  const i = mtI(video.currentTime); mtPush(m, 'intercambiar jugadores', [p.id, q.id], i);
+  const N = Math.max(...[p, q].map(x => { const a = mtData(m, true).P[x.id]; return a ? a.length/2 : 0; }), i + 1), a = mtArr(m, p.id, N - 1), b = mtArr(m, q.id, N - 1), hi = 2*Math.min(a.length/2, b.length/2);
+  for (let k = 2*i; k < hi; k++){ const z = a[k]; a[k] = b[k]; b[k] = z; }
+  const ap = tk.anc[p.id] || [], aq = tk.anc[q.id] || []; tk.anc[p.id] = ap.filter(v => v < i).concat(aq.filter(v => v >= i)); tk.anc[q.id] = aq.filter(v => v < i).concat(ap.filter(v => v >= i));
+  $('#iaEdit').hidden = true; mtChanged(m); save(); mtUI(); mtPaint(); renderMap2d(true); flash(`Intercambiados desde aquí: ${mtLabel(p)} y ${mtLabel(q)}`, 3000);
+};
+['#iaEN', '#iaEName'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#iaEOk').click(); } }));
+/* ---------- botones ---------- */
+function iaUI(){
+  const off = !!mt.run || ia.busy; ['#iaFind', '#iaGo', '#iaMode', '#iaBall', '#iaFileBtn'].forEach(s => { $(s).disabled = off; });
+  if (ia.busy) $('#mtGo').disabled = true;
+  const m = matchById(curMatch), p = m && m.track && m.track.players.find(x => x.id === mt.sel); $('#iaEditBtn').disabled = off || !p; if (!p || off) $('#iaEdit').hidden = true;
+  $('#iaFileBtn').title = `Modelo en uso: ${ia.name || IA_MODEL.name}. Elige otro archivo .onnx (YOLOX o RF-DETR con clases COCO)`;
+}
+$('#iaFind').onclick = iaFind; $('#iaGo').onclick = iaRun;
+$('#iaFileBtn').onclick = () => $('#iaFile').click();
+$('#iaFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || mt.run || ia.busy) return; ia.busy = true; iaUI(); iaStop(); try{ ia.buf = await f.arrayBuffer(); ia.name = f.name; if (await iaStart()) flash(`Modelo listo: ${f.name} (${ia.prov === 'gpu' ? 'tarjeta gráfica' : 'procesador'})`, 3500); }finally{ ia.busy = false; mtUI(); iaUI(); } };
 
 /* =========================================================
    INICIO
